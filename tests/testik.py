@@ -1,4 +1,4 @@
-from users import User
+from src.users import User
 
 player = User("Player")
 
