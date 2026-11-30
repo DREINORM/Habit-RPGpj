@@ -1,6 +1,6 @@
 
 from datetime import datetime
-
+from src.users import User
 class Habit:
     def __init__(self, name, difficulty, category, frequency, habit_type, days=None):
         self.name = name
@@ -46,6 +46,16 @@ class Habit:
         
         self.days = days
 
+    DIFFICULTY_MULTIPLIERS = {
+        "легкий": 0.8,
+        "средний": 1.0,
+        "тяжелый": 1.5
+    }
+
+    TYPE_MULTIPLIERS = {
+        "полезная": 1.0,
+        "плохая": 0.5
+    }
 
     def can_complete(self):
         today = datetime.now()
@@ -80,15 +90,19 @@ class Habit:
 
             return False
         
-    def complete(self):
+    def complete(self, user):
         if not self.can_complete():
             return False
+        reward = self.calculate_reward(user)
+        
         today = datetime.now()
         self.completion_history.append(today)
         self.last_completed = today
 
-        return True    
+        user.add_xp(reward)
 
-""" 
+        return True
+     
 
-    def get_completion_history():    """
+    def calculate_reward(self, user):
+        return int(user.get_required_xp() * 0.15 * self.TYPE_MULTIPLIERS[self.habit_type] * self.DIFFICULTY_MULTIPLIERS[self.difficulty])
