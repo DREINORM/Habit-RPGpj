@@ -11,6 +11,8 @@ class Habit:
         self.created_at = datetime.now()
         self.completion_history = []
         self.last_completed = None
+        self.missed_history = []    
+        self.last_missed_check = None
 
         if self.difficulty not in ["легкий", "средний", "тяжелый"]:
             raise ValueError("Неизвестная сложность")
@@ -106,3 +108,72 @@ class Habit:
 
     def calculate_reward(self, user):
         return int(user.get_required_xp() * 0.15 * self.TYPE_MULTIPLIERS[self.habit_type] * self.DIFFICULTY_MULTIPLIERS[self.difficulty])
+
+    def get_missed_dates(self):
+        today = datetime.now().date()
+        missed_dates = []
+
+        if self.last_missed_check is None:
+            check_date = self.created_at.date()
+        else:
+            check_date = self.last_missed_check + timedelta(days=1)
+
+        while check_date < today:
+            if self.frequency == "ежедневно":
+                scheduled = True
+            elif self.frequency == "по выбранным дням":
+                scheduled = check_date.weekday() in self.days
+            else:
+                break
+
+            if scheduled:
+                completed = any(
+                    completion.date() == check_date
+                    for completion in self.completion_history
+                )
+
+                if not completed and check_date not in self.missed_history:
+                    missed_dates.append(check_date)
+
+            check_date += timedelta(days=1)
+
+        self.last_missed_check = today
+        return missed_dates
+
+    
+    def is_missed(self):
+        missed_dates = self.get_missed_dates()
+
+        if self.frequency == "еженедельно":
+            today = datetime.now().date()
+
+            if self.last_missed_check is None:
+                check_date = self.created_at.date()
+            else:
+                check_date = self.last_missed_check + timedelta(days=1)
+
+            if today.weekday() == 6:
+                completed = (
+                    self.last_completed is not None
+                    and self.last_completed.isocalendar()[:2]
+                    == today.isocalendar()[:2]
+                )
+
+                week_id = today.isocalendar()[:2]
+
+                if not completed and week_id not in self.missed_history:
+                    self.missed_history.append(week_id)
+                    self.last_missed_check = today
+                    return True
+
+            self.last_missed_check = today
+            return False
+
+        if missed_dates:
+            self.missed_history.extend(missed_dates)
+            return True
+
+        return False
+            
+
+
