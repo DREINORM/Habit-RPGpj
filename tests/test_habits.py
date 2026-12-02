@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from unittest.mock import patch
 
@@ -22,23 +21,11 @@ def set_date(year, month, day):
 
 # Функции для создания привычек
 def create_daily():
-    return Habit(
-        "Чтение",
-        "легкий",
-        "разум",
-        "ежедневно",
-        "полезная"
-    )
+    return Habit("Чтение", "легкий", "разум", "ежедневно", "полезная")
 
 
 def create_weekly():
-    return Habit(
-        "Уборка",
-        "средний",
-        "работа",
-        "еженедельно",
-        "полезная"
-    )
+    return Habit("Уборка", "средний", "работа", "еженедельно", "полезная")
 
 
 def create_selected():
@@ -97,7 +84,7 @@ with patch.object(habit_module, "datetime", FrozenDateTime):
     print("Тесты ежедневной привычки пройдены!")
 
     # 3. Проверка привычки по выбранным дням
-    set_date(2026, 11, 30)  # Понедельник
+    set_date(2026, 11, 30)
 
     habit = create_selected()
     user = User("Тестовый игрок")
@@ -106,16 +93,16 @@ with patch.object(habit_module, "datetime", FrozenDateTime):
     assert habit.complete(user) is True
     assert habit.can_complete() is False
 
-    set_date(2026, 12, 1)  # Вторник
+    set_date(2026, 12, 1)
 
     assert habit.can_complete() is False
 
-    set_date(2026, 12, 2)  # Среда
+    set_date(2026, 12, 2)
 
     assert habit.can_complete() is True
     assert habit.complete(user) is True
 
-    set_date(2026, 12, 4)  # Пятница
+    set_date(2026, 12, 4)
 
     assert habit.can_complete() is True
     assert habit.complete(user) is True
@@ -184,44 +171,29 @@ with patch.object(habit_module, "datetime", FrozenDateTime):
 
     expect_value_error(
         lambda: Habit(
-            "Тест",
-            "легкий",
-            "спорт",
-            "по выбранным дням",
-            "полезная"
+            "Тест", "легкий", "спорт",
+            "по выбранным дням", "полезная"
         )
     )
 
     expect_value_error(
         lambda: Habit(
-            "Тест",
-            "легкий",
-            "спорт",
-            "по выбранным дням",
-            "полезная",
-            days=[]
+            "Тест", "легкий", "спорт",
+            "по выбранным дням", "полезная", days=[]
         )
     )
 
     expect_value_error(
         lambda: Habit(
-            "Тест",
-            "легкий",
-            "спорт",
-            "по выбранным дням",
-            "полезная",
-            days=[7]
+            "Тест", "легкий", "спорт",
+            "по выбранным дням", "полезная", days=[7]
         )
     )
 
     expect_value_error(
         lambda: Habit(
-            "Тест",
-            "легкий",
-            "спорт",
-            "по выбранным дням",
-            "полезная",
-            days=[True]
+            "Тест", "легкий", "спорт",
+            "по выбранным дням", "полезная", days=[True]
         )
     )
 
@@ -230,13 +202,7 @@ with patch.object(habit_module, "datetime", FrozenDateTime):
     # 7. Проверка расчёта наград
     user = User("Игрок")
 
-    habit = Habit(
-        "Чтение",
-        "легкий",
-        "разум",
-        "ежедневно",
-        "полезная"
-    )
+    habit = create_daily()
 
     expected_reward = int(
         user.get_required_xp()
@@ -251,11 +217,7 @@ with patch.object(habit_module, "datetime", FrozenDateTime):
     # Проверка разных уровней сложности
     for difficulty in ["легкий", "средний", "тяжелый"]:
         habit = Habit(
-            "Тест",
-            difficulty,
-            "спорт",
-            "ежедневно",
-            "полезная"
+            "Тест", difficulty, "спорт", "ежедневно", "полезная"
         )
 
         expected = int(
@@ -270,11 +232,7 @@ with patch.object(habit_module, "datetime", FrozenDateTime):
     # Проверка разных типов привычек
     for habit_type in ["полезная", "плохая"]:
         habit = Habit(
-            "Тест",
-            "средний",
-            "спорт",
-            "ежедневно",
-            habit_type
+            "Тест", "средний", "спорт", "ежедневно", habit_type
         )
 
         expected = int(
@@ -333,11 +291,7 @@ with patch.object(habit_module, "datetime", FrozenDateTime):
     user.xp = user.get_required_xp() - 1
 
     habit = Habit(
-        "Тест",
-        "тяжелый",
-        "спорт",
-        "ежедневно",
-        "полезная"
+        "Тест", "тяжелый", "спорт", "ежедневно", "полезная"
     )
 
     initial_level = user.level
@@ -357,7 +311,23 @@ with patch.object(habit_module, "datetime", FrozenDateTime):
     assert user.xp == previous_xp
     assert len(habit.completion_history) == previous_history_length
 
+    # Проверка выполнения привычки мёртвым персонажем
+    user = User("Мёртвый игрок")
+    user.health = 0
+
+    habit = create_daily()
+
+    initial_xp = user.xp
+
+    result = habit.complete(user)
+
+    assert result is False
+    assert user.xp == initial_xp
+    assert len(habit.completion_history) == 0
+    assert habit.last_completed is None
+
     print("Интеграционные тесты Habit + User пройдены!")
+    print("Тест мёртвого персонажа пройден!")
 
 
 print("Все расширенные тесты Habit пройдены!")

@@ -1,5 +1,5 @@
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from src.users import User
 class Habit:
     def __init__(self, name, difficulty, category, frequency, habit_type, days=None):
@@ -61,7 +61,7 @@ class Habit:
 
     def can_complete(self):
         today = datetime.now()
-
+        
         if self.frequency == "ежедневно":
             if self.last_completed is None:
                 return True
@@ -93,6 +93,9 @@ class Habit:
             return False
         
     def complete(self, user):
+        if not user.is_alive():
+            return False
+        
         if not self.can_complete():
             return False
         reward = self.calculate_reward(user)
@@ -119,61 +122,52 @@ class Habit:
             check_date = self.last_missed_check + timedelta(days=1)
 
         while check_date < today:
-            if self.frequency == "ежедневно":
-                scheduled = True
-            elif self.frequency == "по выбранным дням":
-                scheduled = check_date.weekday() in self.days
-            else:
-                break
 
-            if scheduled:
+            if self.frequency == "ежедневно":
+                period_id = check_date
+
+            elif self.frequency == "по выбранным дням":
+                if check_date.weekday() not in self.days:
+                    check_date += timedelta(days=1)
+                    continue
+
+                period_id = check_date
+
+            elif self.frequency == "еженедельно":
+                if check_date.weekday() != 6:
+                    check_date += timedelta(days=1)
+                    continue
+
+                period_id = check_date.isocalendar()[:2]
+
+            if self.frequency == "еженедельно":
                 completed = any(
-                    completion.date() == check_date
+                    completion.isocalendar()[:2] == period_id
+                    for completion in self.completion_history
+                )
+            else:
+                completed = any(
+                    completion.date() == period_id
                     for completion in self.completion_history
                 )
 
-                if not completed and check_date not in self.missed_history:
-                    missed_dates.append(check_date)
+            if not completed and period_id not in self.missed_history:
+                missed_dates.append(period_id)
 
             check_date += timedelta(days=1)
 
-        self.last_missed_check = today
+        self.last_missed_check = today - timedelta(days=1)
+        self.missed_history.extend(missed_dates)
+
         return missed_dates
-
     
-    def is_missed(self):
-        missed_dates = self.get_missed_dates()
-
-        if self.frequency == "еженедельно":
-            today = datetime.now().date()
-
-            if self.last_missed_check is None:
-                check_date = self.created_at.date()
+    def calculate_penalty(self, user):
+        missed = self.get_missed_dates()
+        if missed:
+           for date in missed:
+            if self.difficulty == "легкий":
+                user.take_damage(5)
+            elif self.difficulty == "средний":
+                user.take_damage(10)
             else:
-                check_date = self.last_missed_check + timedelta(days=1)
-
-            if today.weekday() == 6:
-                completed = (
-                    self.last_completed is not None
-                    and self.last_completed.isocalendar()[:2]
-                    == today.isocalendar()[:2]
-                )
-
-                week_id = today.isocalendar()[:2]
-
-                if not completed and week_id not in self.missed_history:
-                    self.missed_history.append(week_id)
-                    self.last_missed_check = today
-                    return True
-
-            self.last_missed_check = today
-            return False
-
-        if missed_dates:
-            self.missed_history.extend(missed_dates)
-            return True
-
-        return False
-            
-
-
+                user.take_damage(20)
