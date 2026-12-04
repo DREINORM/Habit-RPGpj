@@ -197,6 +197,13 @@ with patch.object(habit_module, "datetime", FrozenDateTime):
         )
     )
 
+    expect_value_error(
+        lambda: Habit(
+            "Тест", "легкий", "спорт",
+            "по выбранным дням", "полезная", days="понедельник"
+        )
+)
+
     print("Тесты проверки параметров пройдены!")
 
     # 7. Проверка расчёта наград

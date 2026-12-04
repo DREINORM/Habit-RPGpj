@@ -95,6 +95,7 @@ class Habit:
     def complete(self, user):
         if not user.is_alive():
             return False
+
         
         if not self.can_complete():
             return False
@@ -160,14 +161,14 @@ class Habit:
         self.missed_history.extend(missed_dates)
 
         return missed_dates
-    
+        
     def calculate_penalty(self, user):
         missed = self.get_missed_dates()
         if missed:
-           for date in missed:
-            if self.difficulty == "легкий":
-                user.take_damage(5)
-            elif self.difficulty == "средний":
-                user.take_damage(10)
-            else:
-                user.take_damage(20)
+            for date in missed:
+                if self.difficulty == "легкий":
+                    user.take_damage(5)
+                elif self.difficulty == "средний":
+                    user.take_damage(10)
+                else:
+                    user.take_damage(20)

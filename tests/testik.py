@@ -37,7 +37,6 @@ player.add_xp(100)
 
 assert player.level > 1
 
-print("Все тесты пройдены!")
 
 # Проверка отрицательного золота
 player = User("GoldTester")
@@ -63,4 +62,27 @@ player.heal(50)
 assert player.health == 0
 assert player.is_alive() is False
 
-print("Дополнительные тесты пройдены!")
+# Нулевые и отрицательные значения
+player = User("EdgeTester")
+
+player.add_gold(-10)
+assert player.gold == 0
+
+assert player.spend_gold(0) is False
+assert player.spend_gold(-10) is False
+assert player.gold == 0
+
+player.take_damage(0)
+player.take_damage(-10)
+assert player.health == 100
+
+player.heal(0)
+player.heal(-10)
+assert player.health == 100
+
+# Урон после смерти
+player.take_damage(100)
+player.take_damage(50)
+assert player.health == 0
+
+print("Все тесты пройдены!")
