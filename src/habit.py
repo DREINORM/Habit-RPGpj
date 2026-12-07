@@ -107,7 +107,7 @@ class Habit:
 
         user.add_xp(reward)
 
-        return True
+        return reward
      
 
     def calculate_reward(self, user):
