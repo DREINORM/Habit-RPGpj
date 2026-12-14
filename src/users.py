@@ -21,7 +21,6 @@ class User:
             self.health -= damage
             if self.health <= 0:
                 self.health = 0
-                print(f"персонаж {self.name}, умер")
                 return
 
         def heal(self, amount):
@@ -67,14 +66,6 @@ class User:
             
             self.gold -= price
             return True
-        
-        def show_stats(self):
-            print("=================СТАТИСТИКА ПЕРСОНАЖА=================")
-            print(f'ИМЯ ПЕРСОНАЖА:{self.name}')
-            print(f'УРОВЕНЬ:{self.level}')
-            print(f'ОПЫТ:{self.xp}')
-            print(f'ЗОЛОТО: {self.gold}')
-            print(f'ЗДОРОВЬЕ: {self.health}')
                 
 
 

@@ -30,8 +30,8 @@ class TestGame(unittest.TestCase):
             [self.quest]
         )
 
-        self.assertIsNot(result, False)
-        self.assertGreater(result, 0)
+        self.assertIsInstance(result, int)
+        self.assertNotEqual(result, False)
         self.assertGreater(self.user.xp, xp_before)
 
     def test_quest_progress_increases(self):

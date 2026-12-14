@@ -36,9 +36,19 @@ def apply_effect(user, item):
         user.add_xp(item["value"])
     elif item["effect"] == "heal":
         user.heal(item["value"])
-    return False
+    else:
+        return False
+    return True
+
 def buy_item(user, item_name):
+    if item_name not in SHOP_ITEMS:
+        return False
+    
     item = SHOP_ITEMS[item_name]
+
+    if item["effect"] == "heal" and user.health == 100:
+        return False
+    
     if user.spend_gold(item["price"]):
         apply_effect(user, item)
     else:

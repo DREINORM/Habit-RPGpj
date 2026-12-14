@@ -106,7 +106,6 @@ class Habit:
         self.last_completed = today
 
         user.add_xp(reward)
-
         return reward
      
 

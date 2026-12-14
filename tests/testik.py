@@ -85,4 +85,3 @@ player.take_damage(100)
 player.take_damage(50)
 assert player.health == 0
 
-print("Все тесты пройдены!")
