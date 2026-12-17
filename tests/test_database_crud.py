@@ -8,8 +8,9 @@ from sqlalchemy import create_engine, select, func
 from sqlalchemy.orm import sessionmaker
 
 from src.database import database
-
-
+from src.database.database import update_habit, update_quest
+from src.database.database import create_user, create_habit, get_habit
+from src.habit import Habit    
 class TestDatabaseCRUD(unittest.TestCase):
 
     def setUp(self):
@@ -267,6 +268,51 @@ class TestDatabaseCRUD(unittest.TestCase):
             ).all()
 
             self.assertEqual(history, [])
+
+    def test_update_habit_name(self):
+        user_id = create_user("Michael")
+        habit = Habit("Чтение", "легкий", "учеба",
+                      "ежедневно", "полезная")
+        habit_id = create_habit(user_id, habit)
+
+        result = update_habit(habit_id, name="Программирование")
+
+        self.assertTrue(result)
+        updated_habit = get_habit(habit_id)
+        self.assertEqual(updated_habit.name, "Программирование")
+
+    def test_update_habit_multiple_fields(self):
+        user_id = create_user("Michael")
+        habit = Habit("Чтение", "легкий", "учеба",
+                      "ежедневно", "полезная")
+        habit_id = create_habit(user_id, habit)
+
+        result = update_habit(
+            habit_id,
+            name="Спорт",
+            difficulty="тяжелый",
+            category="спорт"
+        )
+
+        self.assertTrue(result)
+        updated_habit = get_habit(habit_id)
+        self.assertEqual(updated_habit.name, "Спорт")
+        self.assertEqual(updated_habit.difficulty, "тяжелый")
+        self.assertEqual(updated_habit.category, "спорт")
+
+    def test_update_nonexistent_habit(self):
+        result = update_habit(99999, name="Новое имя")
+        self.assertFalse(result)
+
+    def test_update_habit_forbidden_field(self):
+        user_id = create_user("Michael")
+        habit = Habit("Чтение", "легкий", "учеба",
+                      "ежедневно", "полезная")
+        habit_id = create_habit(user_id, habit)
+
+        result = update_habit(habit_id, user_id=999)
+
+        self.assertFalse(result)
 
 
 if __name__ == "__main__":

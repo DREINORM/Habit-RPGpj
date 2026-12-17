@@ -114,14 +114,37 @@ def get_user(user_id):
     with SessionLocal() as session:
         return session.get(UserModel, user_id)
 
+
 def update_user(user_id, **kwargs):
     allowed_fields = {"name", "level", "xp", "gold", "health"}
 
-    if not kwargs:
+    if not kwargs or not set(kwargs).issubset(allowed_fields):
         return False
 
-    if not set(kwargs).issubset(allowed_fields):
-        return False
+    # Проверяем имя
+    if "name" in kwargs:
+        if not isinstance(kwargs["name"], str) or not kwargs["name"].strip():
+            return False
+        kwargs["name"] = kwargs["name"].strip()
+
+    # Проверяем 
+    numeric_fields = {"level", "xp", "gold", "health"}
+
+    for field in numeric_fields:
+        if field in kwargs:
+            value = kwargs[field]
+
+            if not isinstance(value, int) or isinstance(value, bool):
+                return False
+
+            if field == "level" and value < 1:
+                return False
+
+            if field in {"xp", "gold"} and value < 0:
+                return False
+
+            if field == "health" and not 0 <= value <= 100:
+                return False
 
     with SessionLocal.begin() as session:
         user = session.get(UserModel, user_id)
@@ -133,6 +156,7 @@ def update_user(user_id, **kwargs):
             setattr(user, key, value)
 
         return True
+
 
 def delete_user(user_id):
     with SessionLocal.begin() as session:
@@ -174,6 +198,27 @@ def get_user_habits(user_id):
             select(HabitModel).where(HabitModel.user_id == user_id)
         ).all()
 
+def update_habit(habit_id, **kwargs):
+    allowed_fields = {
+        "name", "difficulty", "category",
+        "frequency", "habit_type", "days",
+        "last_completed", "last_missed_check"
+    }
+
+    if not kwargs or not set(kwargs).issubset(allowed_fields):
+        return False
+
+    with SessionLocal.begin() as session:
+        habit = session.get(HabitModel, habit_id)
+
+        if habit is None:
+            return False
+
+        for key, value in kwargs.items():
+            setattr(habit, key, value)
+
+        return True
+
 def delete_habit(habit_id):
     with SessionLocal.begin() as session:
         habit = session.get(HabitModel, habit_id)
@@ -210,6 +255,27 @@ def create_quest(user_id, quest):
 def get_quest(quest_id):
     with SessionLocal() as session:
         return session.get(QuestModel, quest_id)
+
+def update_quest(quest_id, **kwargs):
+    allowed_fields = {
+        "name", "category", "duration",
+        "target", "progress", "xp_accumulated",
+        "is_completed"
+    }
+
+    if not kwargs or not set(kwargs).issubset(allowed_fields):
+        return False
+
+    with SessionLocal.begin() as session:
+        quest = session.get(QuestModel, quest_id)
+
+        if quest is None:
+            return False
+
+        for key, value in kwargs.items():
+            setattr(quest, key, value)
+
+        return True
 
 
 def get_user_quests(user_id):

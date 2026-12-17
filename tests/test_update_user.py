@@ -4,8 +4,8 @@ from unittest.mock import patch
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
-
 from src.database import database
+from src.database.database import create_user, update_user, get_user
 
 
 class TestUpdateUser(unittest.TestCase):
@@ -90,6 +90,37 @@ class TestUpdateUser(unittest.TestCase):
         self.assertEqual(user.level, 1)
         self.assertEqual(user.xp, 0)
         self.assertEqual(user.health, 100)
+
+    def test_update_user_invalid_name(self):
+        user_id = create_user("Michael")
+
+        self.assertFalse(update_user(user_id, name=""))
+        self.assertFalse(update_user(user_id, name="   "))
+
+    def test_update_user_invalid_level(self):
+        user_id = create_user("Michael")
+
+        self.assertFalse(update_user(user_id, level=0))
+        self.assertFalse(update_user(user_id, level=-1))
+
+    def test_update_user_invalid_xp_and_gold(self):
+        user_id = create_user("Michael")
+
+        self.assertFalse(update_user(user_id, xp=-10))
+        self.assertFalse(update_user(user_id, gold=-10))
+
+    def test_update_user_invalid_health(self):
+        user_id = create_user("Michael")
+
+        self.assertFalse(update_user(user_id, health=-1))
+        self.assertFalse(update_user(user_id, health=101))
+
+    def test_update_user_invalid_types(self):
+        user_id = create_user("Michael")
+
+        self.assertFalse(update_user(user_id, level="five"))
+        self.assertFalse(update_user(user_id, xp=1.5))
+        self.assertFalse(update_user(user_id, health=True))
 
 
 if __name__ == "__main__":
