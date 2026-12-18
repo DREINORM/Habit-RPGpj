@@ -29,7 +29,7 @@ class TestDatabaseRelationships(unittest.TestCase):
         self.engine.dispose()
 
     def test_user_habit_history_relationship(self):
-        user = UserModel(name="TestUser")
+        user = UserModel(name="TestUser", telegram_id=400001)
 
         habit = HabitModel(
             name="Чтение",
@@ -85,7 +85,7 @@ class TestDatabaseRelationships(unittest.TestCase):
         )
 
     def test_user_quest_relationship(self):
-        user = UserModel(name="TestUser")
+        user = UserModel(name="TestUser", telegram_id=400002)
 
         quest_1 = QuestModel(
             name="Спортивный марафон",

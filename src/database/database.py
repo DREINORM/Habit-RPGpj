@@ -25,6 +25,7 @@ class UserModel(Base):
     xp: Mapped[int] = mapped_column(default = 0)
     gold: Mapped[int] = mapped_column(default = 0)
     health: Mapped[int] = mapped_column(default = 100)
+    telegram_id: Mapped[int] = mapped_column(unique=True, nullable=False, index=True)
 
     habits: Mapped[list["HabitModel"]] = relationship(
     back_populates="user",
@@ -101,15 +102,25 @@ class QuestModel(Base):
 
 Base.metadata.create_all(engine)
 
-def create_user(user):
+def create_user(name, telegram_id):
     with SessionLocal.begin() as session:
-        us = UserModel(name=user)
-        session.add(us)
-
+        user = UserModel(
+            name=name,
+            telegram_id=telegram_id
+        )
+        session.add(user)
         session.flush()
 
-        return us.id 
+        return user.id
 
+def get_user_by_telegram_id(telegram_id):
+    with SessionLocal() as session:
+        return session.scalar(
+            select(UserModel).where(
+                UserModel.telegram_id == telegram_id
+            )
+        )
+    
 def get_user(user_id):
     with SessionLocal() as session:
         return session.get(UserModel, user_id)

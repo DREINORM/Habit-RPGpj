@@ -50,7 +50,28 @@ class TestDatabaseCRUD(unittest.TestCase):
         )
 
     def create_test_user(self):
-        return database.create_user("Misha")
+        return database.create_user("Misha", 200001)
+
+    # USER TESTS
+
+    def test_create_user(self):
+        user_id = self.create_test_user()
+
+        self.assertIsNotNone(user_id)
+        user = database.get_user(user_id)
+        self.assertEqual(user.name, "Misha")
+        self.assertEqual(user.telegram_id, 200001)
+
+    def test_get_user_by_telegram_id(self):
+        user_id = self.create_test_user()
+
+        user = database.get_user_by_telegram_id(200001)
+
+        self.assertIsNotNone(user)
+        self.assertEqual(user.id, user_id)
+
+    def test_get_user_by_unknown_telegram_id(self):
+        self.assertIsNone(database.get_user_by_telegram_id(999999999))
 
     # HABIT TESTS
 
@@ -270,7 +291,7 @@ class TestDatabaseCRUD(unittest.TestCase):
             self.assertEqual(history, [])
 
     def test_update_habit_name(self):
-        user_id = create_user("Michael")
+        user_id = self.create_test_user()
         habit = Habit("Чтение", "легкий", "учеба",
                       "ежедневно", "полезная")
         habit_id = create_habit(user_id, habit)
@@ -282,7 +303,7 @@ class TestDatabaseCRUD(unittest.TestCase):
         self.assertEqual(updated_habit.name, "Программирование")
 
     def test_update_habit_multiple_fields(self):
-        user_id = create_user("Michael")
+        user_id = self.create_test_user()
         habit = Habit("Чтение", "легкий", "учеба",
                       "ежедневно", "полезная")
         habit_id = create_habit(user_id, habit)
@@ -305,7 +326,7 @@ class TestDatabaseCRUD(unittest.TestCase):
         self.assertFalse(result)
 
     def test_update_habit_forbidden_field(self):
-        user_id = create_user("Michael")
+        user_id = self.create_test_user()
         habit = Habit("Чтение", "легкий", "учеба",
                       "ежедневно", "полезная")
         habit_id = create_habit(user_id, habit)

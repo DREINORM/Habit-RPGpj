@@ -46,6 +46,7 @@ class TestMapper(unittest.TestCase):
             xp=20,
             gold=100,
             health=80,
+            telegram_id=300003
         )
 
         user = mapper.user_model_to_object(user_model)
@@ -130,6 +131,7 @@ class TestMapper(unittest.TestCase):
                 xp=15,
                 gold=50,
                 health=90,
+                telegram_id = 300003
             )
 
             user_model.habits.append(

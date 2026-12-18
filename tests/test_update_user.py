@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from src.database import database
 from src.database.database import create_user, update_user, get_user
@@ -21,11 +21,29 @@ class TestUpdateUser(unittest.TestCase):
         )
         self.patcher.start()
 
-        self.user_id = database.create_user("Misha")
+        self.telegram_id = 100001
+        self.user_id = database.create_user("Misha", self.telegram_id)
 
     def tearDown(self):
         self.patcher.stop()
         self.engine.dispose()
+
+    def test_get_user_by_telegram_id(self):
+        user = database.get_user_by_telegram_id(self.telegram_id)
+
+        self.assertIsNotNone(user)
+        self.assertEqual(user.id, self.user_id)
+        self.assertEqual(user.name, "Misha")
+        self.assertEqual(user.telegram_id, self.telegram_id)
+
+    def test_get_user_by_unknown_telegram_id(self):
+        self.assertIsNone(database.get_user_by_telegram_id(999999999))
+
+    def test_telegram_id_is_unique(self):
+        from sqlalchemy.exc import IntegrityError
+
+        with self.assertRaises(IntegrityError):
+            database.create_user("Another user", self.telegram_id)
 
     def test_update_one_field(self):
         result = database.update_user(self.user_id, name="Michael")
@@ -92,31 +110,31 @@ class TestUpdateUser(unittest.TestCase):
         self.assertEqual(user.health, 100)
 
     def test_update_user_invalid_name(self):
-        user_id = create_user("Michael")
+        user_id = create_user("Michael", 100002)
 
         self.assertFalse(update_user(user_id, name=""))
         self.assertFalse(update_user(user_id, name="   "))
 
     def test_update_user_invalid_level(self):
-        user_id = create_user("Michael")
+        user_id = create_user("Michael", 100002)
 
         self.assertFalse(update_user(user_id, level=0))
         self.assertFalse(update_user(user_id, level=-1))
 
     def test_update_user_invalid_xp_and_gold(self):
-        user_id = create_user("Michael")
+        user_id = create_user("Michael", 100002)
 
         self.assertFalse(update_user(user_id, xp=-10))
         self.assertFalse(update_user(user_id, gold=-10))
 
     def test_update_user_invalid_health(self):
-        user_id = create_user("Michael")
+        user_id = create_user("Michael", 100002)
 
         self.assertFalse(update_user(user_id, health=-1))
         self.assertFalse(update_user(user_id, health=101))
 
     def test_update_user_invalid_types(self):
-        user_id = create_user("Michael")
+        user_id = create_user("Michael", 100002)
 
         self.assertFalse(update_user(user_id, level="five"))
         self.assertFalse(update_user(user_id, xp=1.5))

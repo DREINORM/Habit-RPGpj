@@ -1,4 +1,4 @@
-__pycache__/
+б__pycache__/
 *.pyc
 .venv/
 venv/
@@ -8,3 +8,4 @@ venv/
 *.db
 *.sqlite
 *.sqlite3
+*.env
