@@ -20,7 +20,7 @@ def user_model_to_object(user_model):
     user.xp = user_model.xp
     user.gold = user_model.gold
     user.health = user_model.health
-
+    user.id = user_model.id
     return user
 
 
@@ -56,7 +56,7 @@ def habit_model_to_object(habit_model):
                 )
             else:
                 habit.missed_history.append(record.date.date())
-
+    habit.id = habit_model.id
     return habit
 
 
@@ -96,3 +96,14 @@ def load_user(user_id):
         ]
 
         return user
+
+
+def load_user_by_telegram_id(telegram_id):
+    from src.database.database import get_user_by_telegram_id
+
+    user_model = get_user_by_telegram_id(telegram_id)
+
+    if user_model is None:
+        return None
+
+    return load_user(user_model.id)
