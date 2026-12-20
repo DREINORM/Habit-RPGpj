@@ -1,7 +1,7 @@
 
 import os
 from datetime import datetime, time
-
+from apscheduler.schedulers.background import BackgroundScheduler
 import telebot
 from telebot import types
 from dotenv import load_dotenv
@@ -17,6 +17,7 @@ from src.database.database import (
     delete_habit,
     create_quest,
     delete_quest,
+    get_all_telegram_ids,
 )
 from src.database.mapper import load_user_by_telegram_id
 from src.game import complete_habit
@@ -166,6 +167,34 @@ def get_habit_status(habit):
 
     return "⏳ Ожидает выполнения", True
 
+def send_habit_reminders():
+    """Отправляет пользователям напоминания о невыполненных привычках."""
+
+    for telegram_id in get_all_telegram_ids():
+        user = load_user_by_telegram_id(telegram_id)
+
+        if user is None:
+            continue
+
+        pending_habits = [
+            habit for habit in user.habits
+            if habit.can_complete()
+        ]
+
+        if not pending_habits:
+            continue
+
+        habits_text = "\n".join(
+            f"• {habit.name}"
+            for habit in pending_habits
+        )
+
+        bot.send_message(
+            telegram_id,
+            "⏰ Напоминание о привычках!\n\n"
+            f"{habits_text}\n\n"
+            "Не забудь выполнить их сегодня 💪"
+        )
 
 def send_habits_list(chat_id, user):
     """Отправляет список привычек и меню управления ими."""
@@ -1309,5 +1338,18 @@ def process_habit_type(
 # =========================
 
 if __name__ == "__main__":
+    scheduler = BackgroundScheduler()
+
+    scheduler.add_job(
+        send_habit_reminders,
+        trigger="cron",
+        hour=2,
+        minute=5,
+        id="daily_habit_reminders",
+        replace_existing=True
+    )
+
+    scheduler.start()
+
     print("Habit RPG bot is running...")
     bot.infinity_polling()

@@ -121,6 +121,12 @@ def get_user_by_telegram_id(telegram_id):
             )
         )
     
+def get_all_telegram_ids():
+    with SessionLocal() as session:
+        return session.scalars(
+            select(UserModel.telegram_id)
+        ).all()
+    
 def get_user(user_id):
     with SessionLocal() as session:
         return session.get(UserModel, user_id)
