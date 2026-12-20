@@ -163,11 +163,17 @@ class Habit:
         
     def calculate_penalty(self, user):
         missed = self.get_missed_dates()
-        if missed:
-            for date in missed:
-                if self.difficulty == "легкий":
-                    user.take_damage(5)
-                elif self.difficulty == "средний":
-                    user.take_damage(10)
-                else:
-                    user.take_damage(20)
+        total_damage = 0
+
+        if self.difficulty == "легкий":
+            damage = 5
+        elif self.difficulty == "средний":
+            damage = 10
+        else:
+            damage = 20
+
+        for _ in missed:
+            user.take_damage(damage)
+            total_damage += damage
+
+        return total_damage

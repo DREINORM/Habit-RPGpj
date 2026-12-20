@@ -1,6 +1,6 @@
 
 import os
-from datetime import datetime
+from datetime import datetime, time
 
 import telebot
 from telebot import types
@@ -14,11 +14,15 @@ from src.database.database import (
     update_habit,
     create_habit_history,
     update_quest,
-    delete_habit
+    delete_habit,
+    create_quest,
+    delete_quest,
 )
 from src.database.mapper import load_user_by_telegram_id
 from src.game import complete_habit
 from src.habit import Habit
+from src.quest import Quest
+from src.shop import SHOP_ITEMS, buy_item, show_items
 
 
 load_dotenv()
@@ -31,6 +35,10 @@ if not BOT_TOKEN:
 bot = telebot.TeleBot(BOT_TOKEN)
 
 
+# =========================
+# КЛАВИАТУРЫ
+# =========================
+
 def create_main_menu():
     """Создаёт главное меню бота."""
     keyboard = types.ReplyKeyboardMarkup(
@@ -42,18 +50,48 @@ def create_main_menu():
     habits_button = types.KeyboardButton("📋 Привычки")
     quests_button = types.KeyboardButton("⚔️ Квесты")
     shop_button = types.KeyboardButton("🛒 Магазин")
-    add_habit_button = types.KeyboardButton("➕ Добавить привычку")
 
     keyboard.add(
         profile_button,
         habits_button,
         quests_button,
-        shop_button,
-        add_habit_button
+        shop_button
     )
 
     return keyboard
 
+
+def create_habits_menu():
+    """Создаёт клавиатуру раздела привычек."""
+    keyboard = types.ReplyKeyboardMarkup(
+        resize_keyboard=True
+    )
+
+    keyboard.add(
+        types.KeyboardButton("➕ Добавить привычку"),
+        types.KeyboardButton("⬅️ Главное меню")
+    )
+
+    return keyboard
+
+
+def create_quests_menu():
+    """Создаёт клавиатуру раздела квестов."""
+    keyboard = types.ReplyKeyboardMarkup(
+        resize_keyboard=True
+    )
+
+    keyboard.add(
+        types.KeyboardButton("➕ Создать квест"),
+        types.KeyboardButton("⬅️ Главное меню")
+    )
+
+    return keyboard
+
+
+# =========================
+# СТАРТ И ПРОФИЛЬ
+# =========================
 
 @bot.message_handler(commands=["start"])
 def start(message):
@@ -113,6 +151,10 @@ def profile(message):
     )
 
 
+# =========================
+# ПРИВЫЧКИ
+# =========================
+
 def get_habit_status(habit):
     """Возвращает статус привычки и возможность её выполнить."""
     if habit.frequency == "по выбранным дням":
@@ -126,17 +168,13 @@ def get_habit_status(habit):
 
 
 def send_habits_list(chat_id, user):
-    """Отправляет список привычек с кнопками выполнения и удаления."""
+    """Отправляет список привычек и меню управления ими."""
     if not user.habits:
-        markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-        markup.add(types.KeyboardButton("➕ Добавить привычку"))
-        markup.add(types.KeyboardButton("⬅️ Главное меню"))
-
         bot.send_message(
             chat_id,
             "📋 У тебя пока нет привычек.\n"
             "Нажми кнопку ниже, чтобы создать первую!",
-            reply_markup=markup
+            reply_markup=create_habits_menu()
         )
         return
 
@@ -176,7 +214,68 @@ def send_habits_list(chat_id, user):
         reply_markup=markup
     )
 
+    bot.send_message(
+        chat_id,
+        "Управление привычками:",
+        reply_markup=create_habits_menu()
+    )
 
+def check_habit_penalties(user):
+    total_damage = 0
+
+    for habit in user.habits:
+        old_missed_history = set(habit.missed_history)
+
+        damage = habit.calculate_penalty(user)
+        total_damage += damage
+
+        new_missed_dates = [
+            missed_date
+            for missed_date in habit.missed_history
+            if missed_date not in old_missed_history
+        ]
+
+        # Сохраняем дату последней проверки
+        update_habit(
+            habit.id,
+            last_missed_check=datetime.combine(
+                habit.last_missed_check,
+                time.min
+            )
+        )
+
+        # Сохраняем каждый новый пропуск в историю
+        for missed_date in new_missed_dates:
+            if isinstance(missed_date, tuple):
+                # Для еженедельной привычки используем воскресенье
+                year, week = missed_date
+                date_value = datetime.fromisocalendar(
+                    year, week, 7
+                )
+            else:
+                date_value = datetime.combine(
+                    missed_date,
+                    time.min
+                )
+
+            create_habit_history(
+                habit.id,
+                date_value,
+                "missed",
+                penalty=(
+                    5 if habit.difficulty == "легкий"
+                    else 10 if habit.difficulty == "средний"
+                    else 20
+                )
+            )
+
+    if total_damage > 0:
+        update_user(
+            user.id,
+            health=user.health
+        )
+
+    return total_damage
 @bot.message_handler(
     func=lambda message: message.text == "📋 Привычки"
 )
@@ -189,6 +288,16 @@ def habits(message):
             "Персонаж не найден. Напиши /start."
         )
         return
+
+    damage = check_habit_penalties(user)
+
+    if damage > 0:
+        bot.send_message(
+            message.chat.id,
+            f"⚠️ Ты пропустил запланированные привычки!\n"
+            f"💔 Получено урона: {damage} HP\n"
+            f"❤️ Осталось здоровья: {user.health}/100"
+        )
 
     send_habits_list(message.chat.id, user)
 
@@ -392,13 +501,379 @@ def complete_habit_callback(call):
     )
 
 
+# =========================
+# КВЕСТЫ
+# =========================
+
+
+
+def send_quests_list(chat_id, user):
+    """Отправляет список квестов пользователя."""
+
+    if not user.quests:
+        bot.send_message(
+            chat_id,
+            "⚔️ У тебя пока нет квестов.\n"
+            "Нажми кнопку ниже, чтобы создать первый!",
+            reply_markup=create_quests_menu()
+        )
+        return
+
+    text = "⚔️ **Твои квесты:**\n\n"
+    markup = types.InlineKeyboardMarkup()
+
+    for index, quest in enumerate(user.quests, start=1):
+        percent = quest.get_progress_percent()
+
+        filled = round(percent / 10)
+        progress_bar = "🟩" * filled + "⬜" * (10 - filled)
+
+        status = "✅ Выполнен" if quest.is_completed else "⏳ В процессе"
+
+        text += (
+            f"{index}. **{quest.name}**\n"
+            f"   {progress_bar} {percent}%\n"
+            f"   🎯 Прогресс: {quest.progress}/{quest.target}\n"
+            f"   📂 Категория: {quest.category}\n"
+            f"   🪙 Награда: {quest.reward} золота\n"
+            f"   Статус: {status}\n\n"
+        )
+
+        markup.add(
+            types.InlineKeyboardButton(
+                text=f"🗑️ Удалить: {quest.name}",
+                callback_data=f"delete_quest:{quest.id}"
+            )
+        )
+
+    bot.send_message(
+        chat_id,
+        text,
+        parse_mode="Markdown",
+        reply_markup=markup
+    )
+
+    bot.send_message(
+        chat_id,
+        "Управление квестами:",
+        reply_markup=create_quests_menu()
+    )
+
+
+
 @bot.message_handler(
     func=lambda message: message.text == "⚔️ Квесты"
 )
 def quests(message):
+    user = load_user_by_telegram_id(message.from_user.id)
+
+    if user is None:
+        bot.send_message(
+            message.chat.id,
+            "Персонаж не найден. Напиши /start."
+        )
+        return
+
+    send_quests_list(message.chat.id, user)
+
+
+@bot.callback_query_handler(
+    func=lambda call: call.data.startswith("delete_quest:")
+)
+def delete_quest_callback(call):
+    quest_id = int(call.data.split(":")[1])
+
+    user = load_user_by_telegram_id(call.from_user.id)
+
+    if user is None:
+        bot.answer_callback_query(
+            call.id,
+            "Персонаж не найден!",
+            show_alert=True
+        )
+        return
+
+    quest = next(
+        (quest for quest in user.quests if quest.id == quest_id),
+        None
+    )
+
+    if quest is None:
+        bot.answer_callback_query(
+            call.id,
+            "Квест не найден!",
+            show_alert=True
+        )
+        return
+
+    markup = types.InlineKeyboardMarkup()
+
+    markup.add(
+        types.InlineKeyboardButton(
+            text="✅ Да, удалить",
+            callback_data=f"confirm_delete_quest:{quest_id}"
+        ),
+        types.InlineKeyboardButton(
+            text="❌ Отмена",
+            callback_data="cancel_delete_quest"
+        )
+    )
+
+    bot.answer_callback_query(call.id)
+
+    bot.send_message(
+        call.message.chat.id,
+        f"⚠️ Ты действительно хочешь удалить квест «{quest.name}»?",
+        reply_markup=markup
+    )
+
+
+@bot.callback_query_handler(
+    func=lambda call: call.data.startswith("confirm_delete_quest:")
+)
+def confirm_delete_quest_callback(call):
+    quest_id = int(call.data.split(":")[1])
+
+    user = load_user_by_telegram_id(call.from_user.id)
+
+    if user is None:
+        bot.answer_callback_query(
+            call.id,
+            "Персонаж не найден!",
+            show_alert=True
+        )
+        return
+
+    quest = next(
+        (quest for quest in user.quests if quest.id == quest_id),
+        None
+    )
+
+    if quest is None:
+        bot.answer_callback_query(
+            call.id,
+            "Квест уже удалён!",
+            show_alert=True
+        )
+        return
+
+    quest_name = quest.name
+
+    delete_quest(quest_id)
+
+    bot.answer_callback_query(
+        call.id,
+        "Квест удалён!"
+    )
+
+    bot.edit_message_text(
+        f"🗑️ Квест «{quest_name}» удалён.",
+        call.message.chat.id,
+        call.message.message_id
+    )
+
+    updated_user = load_user_by_telegram_id(call.from_user.id)
+
+    if updated_user is not None:
+        send_quests_list(call.message.chat.id, updated_user)
+
+
+@bot.callback_query_handler(
+    func=lambda call: call.data == "cancel_delete_quest"
+)
+def cancel_delete_quest_callback(call):
+    bot.answer_callback_query(
+        call.id,
+        "Удаление отменено."
+    )
+
+    bot.edit_message_text(
+        "❌ Удаление квеста отменено.",
+        call.message.chat.id,
+        call.message.message_id
+    )
+
+
+@bot.message_handler(
+    func=lambda message: message.text == "➕ Создать квест"
+)
+def add_quest_start(message):
     bot.send_message(
         message.chat.id,
-        "Раздел квестов скоро появится!"
+        "⚔️ Создание квеста\n\n"
+        "Введи название квеста:"
+    )
+
+    bot.register_next_step_handler(
+        message,
+        process_quest_name
+    )
+
+
+def process_quest_name(message):
+    name = (message.text or "").strip()
+
+    if not name:
+        bot.send_message(
+            message.chat.id,
+            "❌ Название не может быть пустым. Попробуй ещё раз:"
+        )
+
+        bot.register_next_step_handler(
+            message,
+            process_quest_name
+        )
+        return
+
+    bot.send_message(
+        message.chat.id,
+        "Выбери категорию квеста:\n"
+        "1. Работа\n"
+        "2. Учёба\n"
+        "3. Спорт\n"
+        "4. Творчество\n"
+        "5. Разум\n"
+        "6. Любая"
+    )
+
+    bot.register_next_step_handler(
+        message,
+        process_quest_category,
+        name
+    )
+
+
+def process_quest_category(message, name):
+    categories = {
+        "1": "работа",
+        "2": "учеба",
+        "3": "спорт",
+        "4": "творчество",
+        "5": "разум",
+        "6": "любая"
+    }
+
+    category = categories.get((message.text or "").strip())
+
+    if category is None:
+        bot.send_message(
+            message.chat.id,
+            "❌ Неверный выбор. Введи число от 1 до 6."
+        )
+
+        bot.register_next_step_handler(
+            message,
+            process_quest_category,
+            name
+        )
+        return
+
+    bot.send_message(
+        message.chat.id,
+        "Выбери продолжительность квеста:\n"
+        "1. Короткий — 5 выполнений\n"
+        "2. Средний — 10 выполнений\n"
+        "3. Длинный — 20 выполнений"
+    )
+
+    bot.register_next_step_handler(
+        message,
+        process_quest_duration,
+        name,
+        category
+    )
+
+
+def process_quest_duration(message, name, category):
+    durations = {
+        "1": "короткий",
+        "2": "средний",
+        "3": "длинный"
+    }
+
+    duration = durations.get((message.text or "").strip())
+
+    if duration is None:
+        bot.send_message(
+            message.chat.id,
+            "❌ Неверный выбор. Введи число от 1 до 3."
+        )
+
+        bot.register_next_step_handler(
+            message,
+            process_quest_duration,
+            name,
+            category
+        )
+        return
+
+    quest = Quest(
+        name=name,
+        category=category,
+        duration=duration
+    )
+
+    user_model = get_user_by_telegram_id(
+        message.from_user.id
+    )
+
+    if user_model is None:
+        bot.send_message(
+            message.chat.id,
+            "Персонаж не найден. Напиши /start."
+        )
+        return
+
+    create_quest(user_model.id, quest)
+
+    bot.send_message(
+        message.chat.id,
+        f"🎉 Квест «{quest.name}» успешно создан!\n\n"
+        f"📂 Категория: {quest.category}\n"
+        f"🎯 Цель: {quest.target} выполнений\n"
+        f"🪙 Награда: {quest.reward} золота",
+        reply_markup=create_quests_menu()
+    )
+
+
+# =========================
+# МАГАЗИН
+# =========================
+
+
+def send_shop(chat_id):
+    """Отображает товары магазина."""
+
+    text = "🛒 **Магазин Habit RPG**\n\n"
+
+    markup = types.InlineKeyboardMarkup()
+
+    for index, (name, item) in enumerate(SHOP_ITEMS.items()):
+        price = item["price"]
+
+        if item["effect"] == "heal":
+            description = f"❤️ Восстанавливает {item['value']} HP"
+        else:
+            description = f"✨ Даёт {item['value']} XP"
+
+        text += (
+            f"**{name}**\n"
+            f"{description}\n"
+            f"🪙 Цена: {price} золота\n\n"
+        )
+
+        markup.add(
+            types.InlineKeyboardButton(
+                text=f"Купить: {name}",
+                callback_data=f"shop_buy:{index}"
+            )
+        )
+
+    bot.send_message(
+        chat_id,
+        text,
+        parse_mode="Markdown",
+        reply_markup=markup
     )
 
 
@@ -406,11 +881,106 @@ def quests(message):
     func=lambda message: message.text == "🛒 Магазин"
 )
 def shop(message):
-    bot.send_message(
-        message.chat.id,
-        "Магазин скоро появится!"
-    )
+    user = load_user_by_telegram_id(message.from_user.id)
 
+    if user is None:
+        bot.send_message(
+            message.chat.id,
+            "Персонаж не найден. Напиши /start."
+        )
+        return
+
+    send_shop(message.chat.id)
+
+@bot.callback_query_handler(
+    func=lambda call: call.data.startswith("shop_buy:")
+)
+def shop_buy(call):
+    user = load_user_by_telegram_id(call.from_user.id)
+
+    if user is None:
+        bot.answer_callback_query(
+            call.id,
+            "Персонаж не найден!",
+            show_alert=True
+        )
+        return
+
+    try:
+        index = int(call.data.split(":")[1])
+        item_names = list(SHOP_ITEMS.keys())
+        item_name = item_names[index]
+    except (ValueError, IndexError):
+        bot.answer_callback_query(
+            call.id,
+            "Некорректный товар!",
+            show_alert=True
+        )
+        return
+
+    item = SHOP_ITEMS[item_name]
+
+    # Проверяем возможность лечения
+    if item["effect"] == "heal":
+        if user.health <= 0:
+            bot.answer_callback_query(
+                call.id,
+                "Мёртвого персонажа нельзя лечить!",
+                show_alert=True
+            )
+            return
+
+        if user.health >= 100:
+            bot.answer_callback_query(
+                call.id,
+                "У тебя уже полное здоровье!",
+                show_alert=True
+            )
+            return
+
+    # Проверяем количество золота
+    if user.gold < item["price"]:
+        bot.answer_callback_query(
+            call.id,
+            "Недостаточно золота!",
+            show_alert=True
+        )
+        return
+
+    # Покупаем товар
+    if buy_item(user, item_name):
+        update_user(
+            user.id,
+            level=user.level,
+            xp=user.xp,
+            gold=user.gold,
+            health=user.health
+        )
+
+        bot.answer_callback_query(
+            call.id,
+            "Покупка успешна!"
+        )
+
+        bot.send_message(
+            call.message.chat.id,
+            f"✅ Ты приобрёл: {item_name}\n\n"
+            f"❤️ Здоровье: {user.health}/100\n"
+            f"✨ Уровень: {user.level}\n"
+            f"Опыт: {user.xp}\n"
+            f"🪙 Золото: {user.gold}"
+        )
+    else:
+        bot.answer_callback_query(
+            call.id,
+            "Не удалось совершить покупку!",
+            show_alert=True
+        )
+
+
+# =========================
+# СОЗДАНИЕ ПРИВЫЧЕК
+# =========================
 
 @bot.message_handler(
     func=lambda message: message.text == "➕ Добавить привычку"
@@ -440,7 +1010,7 @@ def back_to_menu(message):
 
 
 def process_habit_name(message):
-    name = message.text.strip()
+    name = (message.text or "").strip()
 
     if not name:
         bot.send_message(
@@ -476,7 +1046,7 @@ def process_habit_difficulty(message, name):
         "3": "тяжелый"
     }
 
-    difficulty = difficulties.get(message.text.strip())
+    difficulty = difficulties.get((message.text or "").strip())
 
     if difficulty is None:
         bot.send_message(
@@ -521,7 +1091,7 @@ def process_habit_category(message, name, difficulty):
         "5": "разум"
     }
 
-    category = categories.get(message.text.strip())
+    category = categories.get((message.text or "").strip())
 
     if category is None:
         bot.send_message(
@@ -561,7 +1131,7 @@ def process_habit_frequency(message, name, difficulty, category):
         "3": "по выбранным дням"
     }
 
-    frequency = frequencies.get(message.text.strip())
+    frequency = frequencies.get((message.text or "").strip())
 
     if frequency is None:
         bot.send_message(
@@ -633,7 +1203,7 @@ def process_habit_days(message, name, difficulty, category, frequency):
         if len(days) != len(set(days)):
             raise ValueError
 
-    except ValueError:
+    except (ValueError, AttributeError):
         bot.send_message(
             message.chat.id,
             "❌ Неверный формат!\n"
@@ -682,7 +1252,7 @@ def process_habit_type(
         "2": "плохая"
     }
 
-    habit_type = habit_types.get(message.text.strip())
+    habit_type = habit_types.get((message.text or "").strip())
 
     if habit_type is None:
         bot.send_message(
@@ -725,10 +1295,18 @@ def process_habit_type(
 
     bot.send_message(
         message.chat.id,
-        f"🎉 Привычка «{name}» успешно создана!",
-        reply_markup=create_main_menu()
+        f"🎉 Привычка «{name}» успешно создана!"
     )
 
+    user = load_user_by_telegram_id(message.from_user.id)
+
+    if user is not None:
+        send_habits_list(message.chat.id, user)
+
+
+# =========================
+# ЗАПУСК
+# =========================
 
 if __name__ == "__main__":
     print("Habit RPG bot is running...")

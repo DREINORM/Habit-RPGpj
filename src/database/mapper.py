@@ -74,7 +74,7 @@ def quest_model_to_object(quest_model):
     quest.progress = quest_model.progress
     quest.xp_accumulated = quest_model.xp_accumulated
     quest.is_completed = quest_model.is_completed
-
+    quest.id = quest_model.id
     return quest
 
 
