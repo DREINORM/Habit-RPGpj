@@ -1,4 +1,3 @@
-
 import unittest
 from datetime import datetime
 from unittest.mock import patch
@@ -17,13 +16,10 @@ class FrozenDateTime(datetime):
 
 
 class TestHabit(unittest.TestCase):
-
     def setUp(self):
         FrozenDateTime.current = datetime(2026, 11, 30, 12, 0)
 
-        self.patcher = patch.object(
-            habit_module, "datetime", FrozenDateTime
-        )
+        self.patcher = patch.object(habit_module, "datetime", FrozenDateTime)
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
 
@@ -43,7 +39,7 @@ class TestHabit(unittest.TestCase):
             "спорт",
             "по выбранным дням",
             "полезная",
-            days=[0, 2, 4]
+            days=[0, 2, 4],
         )
 
     # 1. Создание привычки
@@ -139,38 +135,28 @@ class TestHabit(unittest.TestCase):
 
     def test_invalid_parameters(self):
         invalid_habits = [
+            lambda: Habit("Тест", "неверная", "спорт", "ежедневно", "полезная"),
+            lambda: Habit("Тест", "легкий", "неверная", "ежедневно", "полезная"),
+            lambda: Habit("Тест", "легкий", "спорт", "неверная", "полезная"),
+            lambda: Habit("Тест", "легкий", "спорт", "ежедневно", "неверный"),
+            lambda: Habit("Тест", "легкий", "спорт", "по выбранным дням", "полезная"),
             lambda: Habit(
-                "Тест", "неверная", "спорт", "ежедневно", "полезная"
+                "Тест", "легкий", "спорт", "по выбранным дням", "полезная", days=[]
             ),
             lambda: Habit(
-                "Тест", "легкий", "неверная", "ежедневно", "полезная"
+                "Тест", "легкий", "спорт", "по выбранным дням", "полезная", days=[7]
             ),
             lambda: Habit(
-                "Тест", "легкий", "спорт", "неверная", "полезная"
+                "Тест", "легкий", "спорт", "по выбранным дням", "полезная", days=[True]
             ),
             lambda: Habit(
-                "Тест", "легкий", "спорт", "ежедневно", "неверный"
+                "Тест",
+                "легкий",
+                "спорт",
+                "по выбранным дням",
+                "полезная",
+                days="понедельник",
             ),
-            lambda: Habit(
-                "Тест", "легкий", "спорт",
-                "по выбранным дням", "полезная"
-            ),
-            lambda: Habit(
-                "Тест", "легкий", "спорт",
-                "по выбранным дням", "полезная", days=[]
-            ),
-            lambda: Habit(
-                "Тест", "легкий", "спорт",
-                "по выбранным дням", "полезная", days=[7]
-            ),
-            lambda: Habit(
-                "Тест", "легкий", "спорт",
-                "по выбранным дням", "полезная", days=[True]
-            ),
-            lambda: Habit(
-                "Тест", "легкий", "спорт",
-                "по выбранным дням", "полезная", days="понедельник"
-            )
         ]
 
         for create_habit in invalid_habits:
@@ -199,9 +185,7 @@ class TestHabit(unittest.TestCase):
 
         for difficulty in ["легкий", "средний", "тяжелый"]:
             with self.subTest(difficulty=difficulty):
-                habit = Habit(
-                    "Тест", difficulty, "спорт", "ежедневно", "полезная"
-                )
+                habit = Habit("Тест", difficulty, "спорт", "ежедневно", "полезная")
 
                 expected = int(
                     user.get_required_xp()
@@ -217,9 +201,7 @@ class TestHabit(unittest.TestCase):
 
         for habit_type in ["полезная", "плохая"]:
             with self.subTest(habit_type=habit_type):
-                habit = Habit(
-                    "Тест", "средний", "спорт", "ежедневно", habit_type
-                )
+                habit = Habit("Тест", "средний", "спорт", "ежедневно", habit_type)
 
                 expected = int(
                     user.get_required_xp()
@@ -278,9 +260,7 @@ class TestHabit(unittest.TestCase):
         user = User("Игрок 2")
         user.xp = user.get_required_xp() - 1
 
-        habit = Habit(
-            "Тест", "тяжелый", "спорт", "ежедневно", "полезная"
-        )
+        habit = Habit("Тест", "тяжелый", "спорт", "ежедневно", "полезная")
 
         initial_level = user.level
         result = habit.complete(user)

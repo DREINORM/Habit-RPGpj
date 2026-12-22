@@ -1,4 +1,3 @@
-
 import unittest
 from datetime import datetime
 
@@ -15,7 +14,6 @@ from src.database.database import (
 
 
 class TestDatabaseRelationships(unittest.TestCase):
-
     def setUp(self):
         # Отдельная временная база для тестов
         self.engine = create_engine("sqlite:///:memory:")
@@ -128,13 +126,11 @@ class TestDatabaseRelationships(unittest.TestCase):
 
         # Проверяем данные квестов
         active_quest = next(
-            quest for quest in saved_quests
-            if quest.name == "Спортивный марафон"
+            quest for quest in saved_quests if quest.name == "Спортивный марафон"
         )
 
         completed_quest = next(
-            quest for quest in saved_quests
-            if quest.name == "Читатель"
+            quest for quest in saved_quests if quest.name == "Читатель"
         )
 
         self.assertEqual(active_quest.progress, 2)

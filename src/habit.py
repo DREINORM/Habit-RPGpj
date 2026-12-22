@@ -1,6 +1,7 @@
-
 from datetime import datetime, timedelta
 from src.users import User
+
+
 class Habit:
     def __init__(self, name, difficulty, category, frequency, habit_type, days=None):
         self.name = name
@@ -11,7 +12,7 @@ class Habit:
         self.created_at = datetime.now()
         self.completion_history = []
         self.last_completed = None
-        self.missed_history = []    
+        self.missed_history = []
         self.last_missed_check = None
 
         if self.difficulty not in ["легкий", "средний", "тяжелый"]:
@@ -45,23 +46,16 @@ class Habit:
         elif self.frequency in ["ежедневно", "еженедельно"]:
             if days is not None:
                 raise ValueError("Не нужно указывать дни недели")
-        
+
         self.days = days
 
-    DIFFICULTY_MULTIPLIERS = {
-        "легкий": 0.8,
-        "средний": 1.0,
-        "тяжелый": 1.5
-    }
+    DIFFICULTY_MULTIPLIERS = {"легкий": 0.8, "средний": 1.0, "тяжелый": 1.5}
 
-    TYPE_MULTIPLIERS = {
-        "полезная": 1.0,
-        "плохая": 0.5
-    }
+    TYPE_MULTIPLIERS = {"полезная": 1.0, "плохая": 0.5}
 
     def can_complete(self):
         today = datetime.now()
-        
+
         if self.frequency == "ежедневно":
             if self.last_completed is None:
                 return True
@@ -91,26 +85,29 @@ class Habit:
                 return True
 
             return False
-        
+
     def complete(self, user):
         if not user.is_alive():
             return False
 
-        
         if not self.can_complete():
             return False
         reward = self.calculate_reward(user)
-        
+
         today = datetime.now()
         self.completion_history.append(today)
         self.last_completed = today
 
         user.add_xp(reward)
         return reward
-     
 
     def calculate_reward(self, user):
-        return int(user.get_required_xp() * 0.15 * self.TYPE_MULTIPLIERS[self.habit_type] * self.DIFFICULTY_MULTIPLIERS[self.difficulty])
+        return int(
+            user.get_required_xp()
+            * 0.15
+            * self.TYPE_MULTIPLIERS[self.habit_type]
+            * self.DIFFICULTY_MULTIPLIERS[self.difficulty]
+        )
 
     def get_missed_dates(self):
         today = datetime.now().date()
@@ -121,7 +118,6 @@ class Habit:
         else:
             check_date = self.last_missed_check + timedelta(days=1)
         while check_date < today:
-
             if self.frequency == "ежедневно":
                 period_id = check_date
 
@@ -159,7 +155,7 @@ class Habit:
         self.missed_history.extend(missed_dates)
 
         return missed_dates
-        
+
     def calculate_penalty(self, user):
         missed = self.get_missed_dates()
         total_damage = 0

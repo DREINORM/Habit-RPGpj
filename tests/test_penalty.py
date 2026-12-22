@@ -1,4 +1,3 @@
-
 from datetime import datetime, timedelta
 
 from src.habit import Habit
@@ -75,8 +74,7 @@ def test_dead_user():
 def test_selected_days_penalty():
     user = User("Test")
     habit = Habit(
-        "Спорт", "средний", "спорт",
-        "по выбранным дням", "полезная", days=[0, 2]
+        "Спорт", "средний", "спорт", "по выбранным дням", "полезная", days=[0, 2]
     )
 
     today = datetime.now().date()
@@ -104,8 +102,12 @@ def test_selected_days_one_missed():
     selected_day = (today - timedelta(days=1)).weekday()
 
     habit = Habit(
-        "Учёба", "средний", "учеба",
-        "по выбранным дням", "полезная", days=[selected_day]
+        "Учёба",
+        "средний",
+        "учеба",
+        "по выбранным дням",
+        "полезная",
+        days=[selected_day],
     )
 
     yesterday = today - timedelta(days=1)
@@ -135,8 +137,7 @@ def test_weekly_penalty():
     latest_sunday = get_previous_sunday(today)
 
     habit.created_at = datetime.combine(
-        latest_sunday - timedelta(days=14),
-        datetime.min.time()
+        latest_sunday - timedelta(days=14), datetime.min.time()
     )
     habit.last_missed_check = latest_sunday - timedelta(days=14)
 
@@ -156,8 +157,7 @@ def test_weekly_one_completed():
     previous_sunday = latest_sunday - timedelta(days=7)
 
     habit.created_at = datetime.combine(
-        latest_sunday - timedelta(days=14),
-        datetime.min.time()
+        latest_sunday - timedelta(days=14), datetime.min.time()
     )
     habit.last_missed_check = latest_sunday - timedelta(days=14)
 

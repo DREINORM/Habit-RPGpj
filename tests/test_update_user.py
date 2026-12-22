@@ -1,4 +1,3 @@
-
 import unittest
 from unittest.mock import patch
 
@@ -9,16 +8,13 @@ from src.database.database import create_user, update_user, get_user
 
 
 class TestUpdateUser(unittest.TestCase):
-
     def setUp(self):
         self.engine = create_engine("sqlite:///:memory:")
         database.Base.metadata.create_all(self.engine)
 
         self.TestSessionLocal = sessionmaker(bind=self.engine)
 
-        self.patcher = patch.object(
-            database, "SessionLocal", self.TestSessionLocal
-        )
+        self.patcher = patch.object(database, "SessionLocal", self.TestSessionLocal)
         self.patcher.start()
 
         self.telegram_id = 100001
@@ -55,12 +51,7 @@ class TestUpdateUser(unittest.TestCase):
 
     def test_update_multiple_fields(self):
         result = database.update_user(
-            self.user_id,
-            name="Michael",
-            level=5,
-            xp=100,
-            gold=250,
-            health=80
+            self.user_id, name="Michael", level=5, xp=100, gold=250, health=80
         )
 
         self.assertTrue(result)

@@ -7,28 +7,17 @@ from src.quest import Quest
 
 
 class TestGame(unittest.TestCase):
-
     def setUp(self):
         self.user = User("Тестовый игрок")
 
-        self.habit = Habit(
-            "Чтение",
-            "легкий",
-            "учеба",
-            "ежедневно",
-            "полезная"
-        )
+        self.habit = Habit("Чтение", "легкий", "учеба", "ежедневно", "полезная")
 
         self.quest = Quest("Название квеста", "учеба", "короткий")
 
     def test_complete_habit(self):
         xp_before = self.user.xp
 
-        result = complete_habit(
-            self.user,
-            self.habit,
-            [self.quest]
-        )
+        result = complete_habit(self.user, self.habit, [self.quest])
 
         self.assertIsInstance(result, int)
         self.assertNotEqual(result, False)
@@ -46,10 +35,7 @@ class TestGame(unittest.TestCase):
         complete_habit(self.user, self.habit, [self.quest])
 
         self.assertTrue(self.quest.is_completed)
-        self.assertEqual(
-            self.user.gold,
-            gold_before + self.quest.reward
-        )
+        self.assertEqual(self.user.gold, gold_before + self.quest.reward)
 
     def test_repeated_habit_completion(self):
         complete_habit(self.user, self.habit, [self.quest])
@@ -57,11 +43,7 @@ class TestGame(unittest.TestCase):
         xp_after_first = self.user.xp
         progress_after_first = self.quest.progress
 
-        result = complete_habit(
-            self.user,
-            self.habit,
-            [self.quest]
-        )
+        result = complete_habit(self.user, self.habit, [self.quest])
 
         self.assertIs(result, False)
         self.assertEqual(self.user.xp, xp_after_first)
@@ -70,11 +52,7 @@ class TestGame(unittest.TestCase):
     def test_category_mismatch(self):
         other_quest = Quest("Другой квест", "спорт", "короткий")
 
-        complete_habit(
-            self.user,
-            self.habit,
-            [other_quest]
-        )
+        complete_habit(self.user, self.habit, [other_quest])
 
         self.assertEqual(other_quest.progress, 0)
 

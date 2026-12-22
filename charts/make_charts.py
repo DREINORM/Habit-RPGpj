@@ -1,4 +1,5 @@
 """Строит 4 графика из habit_rpg_research_data_ru.csv (по одному на группу показателей)."""
+
 from pathlib import Path
 
 import matplotlib.pyplot as plt

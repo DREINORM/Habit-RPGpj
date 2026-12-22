@@ -9,8 +9,12 @@ from src.handlers.habits import register_handlers as register_habit_handlers
 from src.handlers.quests import register_handlers as register_quest_handlers
 from src.handlers.shop import register_handlers as register_shop_handlers
 from src.handlers.revival import register_handlers as register_revival_handlers
-from src.handlers.habit_creation import register_handlers as register_habit_creation_handlers
-from src.handlers.quest_creation import register_handlers as register_quest_creation_handlers
+from src.handlers.habit_creation import (
+    register_handlers as register_habit_creation_handlers,
+)
+from src.handlers.quest_creation import (
+    register_handlers as register_quest_creation_handlers,
+)
 
 from src.services.reminders import send_habit_reminders
 
@@ -44,7 +48,7 @@ if __name__ == "__main__":
         hour=12,
         minute=0,
         id="daily_habit_reminders",
-        replace_existing=True
+        replace_existing=True,
     )
 
     scheduler.start()

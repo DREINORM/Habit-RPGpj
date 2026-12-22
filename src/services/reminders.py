@@ -11,18 +11,12 @@ def send_habit_reminders(bot):
         if user is None:
             continue
 
-        pending_habits = [
-            habit for habit in user.habits
-            if habit.can_complete()
-        ]
+        pending_habits = [habit for habit in user.habits if habit.can_complete()]
 
         if not pending_habits:
             continue
 
-        habits_text = "\n".join(
-            f"• {habit.name}"
-            for habit in pending_habits
-        )
+        habits_text = "\n".join(f"• {habit.name}" for habit in pending_habits)
 
         if any(habit.category == "спорт" for habit in pending_habits):
             habits_text += "\n\n" + get_sport_tip()
@@ -32,7 +26,7 @@ def send_habit_reminders(bot):
                 telegram_id,
                 "⏰ Напоминание о привычках!\n\n"
                 f"{habits_text}\n\n"
-                "Не забудь выполнить их сегодня 💪"
+                "Не забудь выполнить их сегодня 💪",
             )
         except Exception as e:
             print(f"Не отправилось {telegram_id}: {e}")

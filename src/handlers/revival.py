@@ -11,14 +11,10 @@ REVIVAL_QUEST_NAME = "__SYSTEM_REVIVAL_QUEST__"
 REVIVAL_TARGET = 3
 
 REVIVAL_TASKS = [
-    "💧 Этап 1/3. Восстановление сил\n\n"
-    "Выпей стакан воды и немного передохни.",
-
-    "🏃 Этап 2/3. Возвращение энергии\n\n"
-    "Сделай небольшую разминку или 10 приседаний.",
-
+    "💧 Этап 1/3. Восстановление сил\n\nВыпей стакан воды и немного передохни.",
+    "🏃 Этап 2/3. Возвращение энергии\n\nСделай небольшую разминку или 10 приседаний.",
     "🧠 Этап 3/3. Возвращение к цели\n\n"
-    "Составь план хотя бы из одного полезного дела на сегодня."
+    "Составь план хотя бы из одного полезного дела на сегодня.",
 ]
 
 
@@ -30,25 +26,16 @@ def send_revival_stage(bot, chat_id, quest):
 
     markup.add(
         types.InlineKeyboardButton(
-            text="✅ Я выполнил испытание",
-            callback_data=f"revive:{quest.progress}"
+            text="✅ Я выполнил испытание", callback_data=f"revive:{quest.progress}"
         )
     )
 
-    bot.send_message(
-        chat_id,
-        REVIVAL_TASKS[quest.progress],
-        reply_markup=markup
-    )
+    bot.send_message(chat_id, REVIVAL_TASKS[quest.progress], reply_markup=markup)
 
 
 def get_revival_quest(user):
     return next(
-        (
-            quest for quest in user.quests
-            if quest.name == REVIVAL_QUEST_NAME
-        ),
-        None
+        (quest for quest in user.quests if quest.name == REVIVAL_QUEST_NAME), None
     )
 
 
@@ -59,18 +46,10 @@ def ensure_revival_quest(user):
         if quest.is_completed:
             quest.progress = 0
             quest.is_completed = False
-            update_quest(
-                quest.id,
-                progress=0,
-                is_completed=False
-            )
+            update_quest(quest.id, progress=0, is_completed=False)
         return quest
 
-    quest = Quest(
-        name=REVIVAL_QUEST_NAME,
-        category="любая",
-        duration="короткий"
-    )
+    quest = Quest(name=REVIVAL_QUEST_NAME, category="любая", duration="короткий")
 
     quest.target = REVIVAL_TARGET
 
@@ -88,8 +67,7 @@ def send_death_screen(bot, chat_id, user):
 
     if quest is None:
         bot.send_message(
-            chat_id,
-            "Не удалось создать квест воскрешения. Попробуй позже."
+            chat_id, "Не удалось создать квест воскрешения. Попробуй позже."
         )
         return
 
@@ -97,8 +75,7 @@ def send_death_screen(bot, chat_id, user):
 
     markup.add(
         types.InlineKeyboardButton(
-            text="☠️ Испытание воскрешения",
-            callback_data="revival_start"
+            text="☠️ Испытание воскрешения", callback_data="revival_start"
         )
     )
 
@@ -111,92 +88,64 @@ def send_death_screen(bot, chat_id, user):
         "пройти три этапа испытания.\n\n"
         f"⚔️ Прогресс: {quest.progress}/{REVIVAL_TARGET}",
         parse_mode="Markdown",
-        reply_markup=markup
+        reply_markup=markup,
     )
 
 
 def register_handlers(bot):
 
-    @bot.callback_query_handler(
-        func=lambda call: call.data == "revival_start"
-    )
+    @bot.callback_query_handler(func=lambda call: call.data == "revival_start")
     def revival_start_callback(call):
         user = load_user_by_telegram_id(call.from_user.id)
 
         if user is None:
-            bot.answer_callback_query(
-                call.id,
-                "Персонаж не найден!",
-                show_alert=True
-            )
+            bot.answer_callback_query(call.id, "Персонаж не найден!", show_alert=True)
             return
 
         if user.is_alive():
-            bot.answer_callback_query(
-                call.id,
-                "Твой персонаж уже жив!"
-            )
+            bot.answer_callback_query(call.id, "Твой персонаж уже жив!")
             return
 
         quest = ensure_revival_quest(user)
 
         if quest is None:
             bot.answer_callback_query(
-                call.id,
-                "Не удалось загрузить испытание.",
-                show_alert=True
+                call.id, "Не удалось загрузить испытание.", show_alert=True
             )
             return
 
         bot.answer_callback_query(call.id)
         send_revival_stage(bot, call.message.chat.id, quest)
 
-    @bot.callback_query_handler(
-        func=lambda call: call.data.startswith("revive:")
-    )
+    @bot.callback_query_handler(func=lambda call: call.data.startswith("revive:"))
     def revival_progress_callback(call):
         user = load_user_by_telegram_id(call.from_user.id)
 
         if user is None:
-            bot.answer_callback_query(
-                call.id,
-                "Персонаж не найден!",
-                show_alert=True
-            )
+            bot.answer_callback_query(call.id, "Персонаж не найден!", show_alert=True)
             return
 
         if user.is_alive():
-            bot.answer_callback_query(
-                call.id,
-                "Ты уже воскрес!"
-            )
+            bot.answer_callback_query(call.id, "Ты уже воскрес!")
             return
 
         quest = get_revival_quest(user)
 
         if quest is None:
             bot.answer_callback_query(
-                call.id,
-                "Квест воскрешения не найден.",
-                show_alert=True
+                call.id, "Квест воскрешения не найден.", show_alert=True
             )
             return
 
         try:
             stage = int(call.data.split(":")[1])
         except (ValueError, IndexError):
-            bot.answer_callback_query(
-                call.id,
-                "Некорректный этап.",
-                show_alert=True
-            )
+            bot.answer_callback_query(call.id, "Некорректный этап.", show_alert=True)
             return
 
         if stage != quest.progress:
             bot.answer_callback_query(
-                call.id,
-                "Этот этап уже пройден или недоступен.",
-                show_alert=True
+                call.id, "Этот этап уже пройден или недоступен.", show_alert=True
             )
             return
 
@@ -205,23 +154,13 @@ def register_handlers(bot):
         if quest.progress >= REVIVAL_TARGET:
             quest.is_completed = True
 
-            update_quest(
-                quest.id,
-                progress=quest.progress,
-                is_completed=True
-            )
+            update_quest(quest.id, progress=quest.progress, is_completed=True)
 
             user.health = 30
 
-            update_user(
-                user.id,
-                health=user.health
-            )
+            update_user(user.id, health=user.health)
 
-            bot.answer_callback_query(
-                call.id,
-                "Испытание пройдено!"
-            )
+            bot.answer_callback_query(call.id, "Испытание пройдено!")
 
             bot.send_message(
                 call.message.chat.id,
@@ -230,25 +169,18 @@ def register_handlers(bot):
                 "❤️ Здоровье: 30/100\n"
                 "⚔️ Приключение продолжается!",
                 parse_mode="Markdown",
-                reply_markup=create_main_menu()
+                reply_markup=create_main_menu(),
             )
 
             return
 
-        update_quest(
-            quest.id,
-            progress=quest.progress
-        )
+        update_quest(quest.id, progress=quest.progress)
 
-        bot.answer_callback_query(
-            call.id,
-            "Этап пройден!"
-        )
+        bot.answer_callback_query(call.id, "Этап пройден!")
 
         bot.send_message(
             call.message.chat.id,
-            f"✅ Испытание пройдено!\n"
-            f"Прогресс: {quest.progress}/{REVIVAL_TARGET}"
+            f"✅ Испытание пройдено!\nПрогресс: {quest.progress}/{REVIVAL_TARGET}",
         )
 
         send_revival_stage(bot, call.message.chat.id, quest)

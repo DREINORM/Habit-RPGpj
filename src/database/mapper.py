@@ -1,4 +1,3 @@
-
 from src.users import User
 from src.habit import Habit
 from src.quest import Quest
@@ -51,9 +50,7 @@ def habit_model_to_object(habit_model):
 
         elif record.status == "missed":
             if habit.frequency == "еженедельно":
-                habit.missed_history.append(
-                    record.date.isocalendar()[:2]
-                )
+                habit.missed_history.append(record.date.isocalendar()[:2])
             else:
                 habit.missed_history.append(record.date.date())
     habit.id = habit_model.id
@@ -86,14 +83,8 @@ def load_user(user_id):
             return None
 
         user = user_model_to_object(user_model)
-        user.habits = [
-            habit_model_to_object(habit)
-            for habit in user_model.habits
-        ]
-        user.quests = [
-            quest_model_to_object(quest)
-            for quest in user_model.quests
-        ]
+        user.habits = [habit_model_to_object(habit) for habit in user_model.habits]
+        user.quests = [quest_model_to_object(quest) for quest in user_model.quests]
 
         return user
 

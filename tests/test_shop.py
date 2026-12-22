@@ -1,4 +1,3 @@
-
 import unittest
 
 from src.users import User
@@ -6,7 +5,6 @@ from src.shop import show_items, buy_item, SHOP_ITEMS
 
 
 class TestShop(unittest.TestCase):
-
     def setUp(self):
         self.user = User("Тестовый игрок")
         self.user.gold = 100
@@ -65,7 +63,7 @@ class TestShop(unittest.TestCase):
 
         self.assertTrue(result)
         self.assertEqual(self.user.health, 100)
-        
+
     def test_cannot_buy_healing_potion_at_full_health(self):
         self.user.health = 100
         initial_gold = self.user.gold
@@ -75,6 +73,7 @@ class TestShop(unittest.TestCase):
         self.assertFalse(result)
         self.assertEqual(self.user.gold, initial_gold)
         self.assertEqual(self.user.health, 100)
+
 
 if __name__ == "__main__":
     unittest.main()

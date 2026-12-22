@@ -1,7 +1,4 @@
-from src.database.database import (
-    create_habit,
-    get_user_by_telegram_id
-)
+from src.database.database import create_habit, get_user_by_telegram_id
 from src.database.mapper import load_user_by_telegram_id
 from src.habit import Habit
 
@@ -12,9 +9,7 @@ from .revival import send_death_screen
 
 def register_handlers(bot):
 
-    @bot.message_handler(
-        func=lambda message: message.text == "➕ Добавить привычку"
-    )
+    @bot.message_handler(func=lambda message: message.text == "➕ Добавить привычку")
     def add_habit_start(message):
         user = load_user_by_telegram_id(message.from_user.id)
 
@@ -26,24 +21,15 @@ def register_handlers(bot):
             return
 
         bot.send_message(
-            message.chat.id,
-            "➕ Создание привычки\n\n"
-            "Введи название привычки:"
+            message.chat.id, "➕ Создание привычки\n\nВведи название привычки:"
         )
 
-        bot.register_next_step_handler(
-            message,
-            process_habit_name
-        )
+        bot.register_next_step_handler(message, process_habit_name)
 
-    @bot.message_handler(
-        func=lambda message: message.text == "⬅️ Главное меню"
-    )
+    @bot.message_handler(func=lambda message: message.text == "⬅️ Главное меню")
     def back_to_menu(message):
         bot.send_message(
-            message.chat.id,
-            "🏠 Главное меню",
-            reply_markup=create_main_menu()
+            message.chat.id, "🏠 Главное меню", reply_markup=create_main_menu()
         )
 
     def process_habit_name(message):
@@ -51,70 +37,39 @@ def register_handlers(bot):
 
         if not name:
             bot.send_message(
-                message.chat.id,
-                "Название не может быть пустым. Попробуй ещё раз:"
+                message.chat.id, "Название не может быть пустым. Попробуй ещё раз:"
             )
 
-            bot.register_next_step_handler(
-                message,
-                process_habit_name
-            )
+            bot.register_next_step_handler(message, process_habit_name)
             return
 
         bot.send_message(
-            message.chat.id,
-            "Выбери сложность:\n"
-            "1. Лёгкая\n"
-            "2. Средняя\n"
-            "3. Тяжёлая"
+            message.chat.id, "Выбери сложность:\n1. Лёгкая\n2. Средняя\n3. Тяжёлая"
         )
 
-        bot.register_next_step_handler(
-            message,
-            process_habit_difficulty,
-            name
-        )
+        bot.register_next_step_handler(message, process_habit_difficulty, name)
 
     def process_habit_difficulty(message, name):
-        difficulties = {
-            "1": "легкий",
-            "2": "средний",
-            "3": "тяжелый"
-        }
+        difficulties = {"1": "легкий", "2": "средний", "3": "тяжелый"}
 
         difficulty = difficulties.get((message.text or "").strip())
 
         if difficulty is None:
             bot.send_message(
                 message.chat.id,
-                "❌ Неверный выбор. Введи:\n"
-                "1 — Лёгкая\n"
-                "2 — Средняя\n"
-                "3 — Тяжёлая"
+                "❌ Неверный выбор. Введи:\n1 — Лёгкая\n2 — Средняя\n3 — Тяжёлая",
             )
 
-            bot.register_next_step_handler(
-                message,
-                process_habit_difficulty,
-                name
-            )
+            bot.register_next_step_handler(message, process_habit_difficulty, name)
             return
 
         bot.send_message(
             message.chat.id,
-            "Выбери категорию:\n"
-            "1. Работа\n"
-            "2. Учёба\n"
-            "3. Спорт\n"
-            "4. Творчество\n"
-            "5. Разум"
+            "Выбери категорию:\n1. Работа\n2. Учёба\n3. Спорт\n4. Творчество\n5. Разум",
         )
 
         bot.register_next_step_handler(
-            message,
-            process_habit_category,
-            name,
-            difficulty
+            message, process_habit_category, name, difficulty
         )
 
     def process_habit_category(message, name, difficulty):
@@ -123,62 +78,42 @@ def register_handlers(bot):
             "2": "учеба",
             "3": "спорт",
             "4": "творчество",
-            "5": "разум"
+            "5": "разум",
         }
 
         category = categories.get((message.text or "").strip())
 
         if category is None:
             bot.send_message(
-                message.chat.id,
-                "❌ Неверный выбор. Введи число от 1 до 5."
+                message.chat.id, "❌ Неверный выбор. Введи число от 1 до 5."
             )
 
             bot.register_next_step_handler(
-                message,
-                process_habit_category,
-                name,
-                difficulty
+                message, process_habit_category, name, difficulty
             )
             return
 
         bot.send_message(
             message.chat.id,
-            "Выбери частоту:\n"
-            "1. Ежедневно\n"
-            "2. Еженедельно\n"
-            "3. По выбранным дням"
+            "Выбери частоту:\n1. Ежедневно\n2. Еженедельно\n3. По выбранным дням",
         )
 
         bot.register_next_step_handler(
-            message,
-            process_habit_frequency,
-            name,
-            difficulty,
-            category
+            message, process_habit_frequency, name, difficulty, category
         )
 
     def process_habit_frequency(message, name, difficulty, category):
-        frequencies = {
-            "1": "ежедневно",
-            "2": "еженедельно",
-            "3": "по выбранным дням"
-        }
+        frequencies = {"1": "ежедневно", "2": "еженедельно", "3": "по выбранным дням"}
 
         frequency = frequencies.get((message.text or "").strip())
 
         if frequency is None:
             bot.send_message(
-                message.chat.id,
-                "❌ Неверный выбор. Введи число от 1 до 3."
+                message.chat.id, "❌ Неверный выбор. Введи число от 1 до 3."
             )
 
             bot.register_next_step_handler(
-                message,
-                process_habit_frequency,
-                name,
-                difficulty,
-                category
+                message, process_habit_frequency, name, difficulty, category
             )
             return
 
@@ -193,42 +128,25 @@ def register_handlers(bot):
                 "4 — Пятница\n"
                 "5 — Суббота\n"
                 "6 — Воскресенье\n\n"
-                "Например: 0, 2, 4"
+                "Например: 0, 2, 4",
             )
 
             bot.register_next_step_handler(
-                message,
-                process_habit_days,
-                name,
-                difficulty,
-                category,
-                frequency
+                message, process_habit_days, name, difficulty, category, frequency
             )
             return
 
         bot.send_message(
-            message.chat.id,
-            "Выбери тип привычки:\n"
-            "1. Полезная\n"
-            "2. Плохая"
+            message.chat.id, "Выбери тип привычки:\n1. Полезная\n2. Плохая"
         )
 
         bot.register_next_step_handler(
-            message,
-            process_habit_type,
-            name,
-            difficulty,
-            category,
-            frequency,
-            None
+            message, process_habit_type, name, difficulty, category, frequency, None
         )
 
     def process_habit_days(message, name, difficulty, category, frequency):
         try:
-            days = [
-                int(day.strip())
-                for day in message.text.split(",")
-            ]
+            days = [int(day.strip()) for day in message.text.split(",")]
 
             if not days or any(day < 0 or day > 6 for day in days):
                 raise ValueError
@@ -241,67 +159,34 @@ def register_handlers(bot):
                 message.chat.id,
                 "❌ Неверный формат!\n"
                 "Введи уникальные числа от 0 до 6 через запятую.\n"
-                "Например: 0, 2, 4"
+                "Например: 0, 2, 4",
             )
 
             bot.register_next_step_handler(
-                message,
-                process_habit_days,
-                name,
-                difficulty,
-                category,
-                frequency
+                message, process_habit_days, name, difficulty, category, frequency
             )
             return
 
         bot.send_message(
-            message.chat.id,
-            "Выбери тип привычки:\n"
-            "1. Полезная\n"
-            "2. Плохая"
+            message.chat.id, "Выбери тип привычки:\n1. Полезная\n2. Плохая"
         )
 
         bot.register_next_step_handler(
-            message,
-            process_habit_type,
-            name,
-            difficulty,
-            category,
-            frequency,
-            days
+            message, process_habit_type, name, difficulty, category, frequency, days
         )
 
-    def process_habit_type(
-        message,
-        name,
-        difficulty,
-        category,
-        frequency,
-        days
-    ):
-        habit_types = {
-            "1": "полезная",
-            "2": "плохая"
-        }
+    def process_habit_type(message, name, difficulty, category, frequency, days):
+        habit_types = {"1": "полезная", "2": "плохая"}
 
         habit_type = habit_types.get((message.text or "").strip())
 
         if habit_type is None:
             bot.send_message(
-                message.chat.id,
-                "❌ Неверный выбор.\n"
-                "1 — Полезная\n"
-                "2 — Плохая"
+                message.chat.id, "❌ Неверный выбор.\n1 — Полезная\n2 — Плохая"
             )
 
             bot.register_next_step_handler(
-                message,
-                process_habit_type,
-                name,
-                difficulty,
-                category,
-                frequency,
-                days
+                message, process_habit_type, name, difficulty, category, frequency, days
             )
             return
 
@@ -311,24 +196,18 @@ def register_handlers(bot):
             category=category,
             frequency=frequency,
             habit_type=habit_type,
-            days=days
+            days=days,
         )
 
         user_model = get_user_by_telegram_id(message.from_user.id)
 
         if user_model is None:
-            bot.send_message(
-                message.chat.id,
-                "Персонаж не найден. Напиши /start."
-            )
+            bot.send_message(message.chat.id, "Персонаж не найден. Напиши /start.")
             return
 
         create_habit(user_model.id, habit)
 
-        bot.send_message(
-            message.chat.id,
-            f"🎉 Привычка «{name}» успешно создана!"
-        )
+        bot.send_message(message.chat.id, f"🎉 Привычка «{name}» успешно создана!")
 
         user = load_user_by_telegram_id(message.from_user.id)
 

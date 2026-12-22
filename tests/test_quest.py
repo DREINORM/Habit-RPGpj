@@ -1,4 +1,3 @@
-
 import unittest
 
 from src.quest import Quest
@@ -7,17 +6,10 @@ from src.users import User
 
 
 def make_habit(category):
-    return Habit(
-        "Тестовая привычка",
-        "легкий",
-        category,
-        "ежедневно",
-        "полезная"
-    )
+    return Habit("Тестовая привычка", "легкий", category, "ежедневно", "полезная")
 
 
 class TestQuest(unittest.TestCase):
-
     def setUp(self):
         self.quest = Quest("Мой квест", "спорт", "короткий")
         self.habit = make_habit("спорт")
@@ -175,7 +167,7 @@ class TestQuest(unittest.TestCase):
         quests = [
             Quest("Короткий", "спорт", "короткий"),
             Quest("Средний", "спорт", "средний"),
-            Quest("Длинный", "спорт", "длинный")
+            Quest("Длинный", "спорт", "длинный"),
         ]
 
         self.assertEqual(quests[0].target, 5)

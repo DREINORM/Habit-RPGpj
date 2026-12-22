@@ -21,8 +21,6 @@ def run_tests():
         test_weekly_completed()
 
 
-
-
 def set_date(year, month, day):
     FrozenDateTime.current = datetime(year, month, day)
 
@@ -42,8 +40,6 @@ def test_daily_missed():
     assert habit.get_missed_dates() == []
 
 
-
-
 def test_daily_completed():
     set_date(2026, 12, 1)
     habit = Habit("Чтение", "легкий", "разум", "ежедневно", "полезная")
@@ -52,7 +48,6 @@ def test_daily_completed():
 
     set_date(2026, 12, 2)
     assert habit.get_missed_dates() == []
-
 
 
 def test_selected_days():
@@ -64,7 +59,7 @@ def test_selected_days():
         "спорт",
         "по выбранным дням",
         "полезная",
-        days=[0, 2]  # Понедельник и среда
+        days=[0, 2],  # Понедельник и среда
     )
 
     set_date(2026, 12, 10)
@@ -73,8 +68,6 @@ def test_selected_days():
     assert len(missed) == 2
     assert missed[0] == datetime(2026, 12, 7).date()
     assert missed[1] == datetime(2026, 12, 9).date()
-
-
 
 
 def test_weekly_missed():
@@ -91,7 +84,6 @@ def test_weekly_missed():
     assert missed[1] == (2026, 50)
 
 
-
 def test_weekly_completed():
     set_date(2026, 12, 7)
     habit = Habit("Спорт", "средний", "спорт", "еженедельно", "полезная")
@@ -103,8 +95,6 @@ def test_weekly_completed():
     set_date(2026, 12, 14)
 
     assert habit.get_missed_dates() == []
-
-
 
 
 def run_tests():

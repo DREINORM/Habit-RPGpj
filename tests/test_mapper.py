@@ -1,4 +1,3 @@
-
 import unittest
 from datetime import datetime
 
@@ -17,7 +16,6 @@ from src.database.database import (
 
 
 class TestMapper(unittest.TestCase):
-
     def setUp(self):
         # Отдельная временная БД для каждого теста
         self.engine = create_engine(
@@ -46,7 +44,7 @@ class TestMapper(unittest.TestCase):
             xp=20,
             gold=100,
             health=80,
-            telegram_id=300003
+            telegram_id=300003,
         )
 
         user = mapper.user_model_to_object(user_model)
@@ -126,12 +124,7 @@ class TestMapper(unittest.TestCase):
     def test_load_user_with_habits_and_quests(self):
         with self.SessionTest.begin() as session:
             user_model = UserModel(
-                name="Michael",
-                level=3,
-                xp=15,
-                gold=50,
-                health=90,
-                telegram_id = 300003
+                name="Michael", level=3, xp=15, gold=50, health=90, telegram_id=300003
             )
 
             user_model.habits.append(
