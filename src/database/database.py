@@ -1,7 +1,7 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, relationship
 from sqlalchemy import create_engine, ForeignKey, DateTime, JSON, select, event
 from sqlalchemy.engine import Engine
-from datetime import datetime, timezone
+from datetime import datetime
 
 @event.listens_for(Engine, "connect")
 def enable_sqlite_foreign_keys(dbapi_connection, connection_record):
@@ -51,7 +51,7 @@ class HabitModel(Base):
     category: Mapped[str]
     frequency: Mapped[str]
     habit_type: Mapped[str]
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, nullable=False)
     last_completed: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_missed_check: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     days: Mapped[list[int]] = mapped_column(JSON, default=list, nullable=False)
@@ -95,7 +95,7 @@ class QuestModel(Base):
     progress: Mapped[int] = mapped_column(default=0, nullable=False)
     xp_accumulated: Mapped[int] = mapped_column(default=0)
     is_completed: Mapped[bool] = mapped_column(default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, nullable=False)
     user: Mapped["UserModel"] = relationship(
         back_populates="quests"
     )

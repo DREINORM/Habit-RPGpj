@@ -117,10 +117,9 @@ class Habit:
         missed_dates = []
 
         if self.last_missed_check is None:
-            check_date = self.created_at.date()
+            check_date = self.created_at.date() + timedelta(days=1)
         else:
             check_date = self.last_missed_check + timedelta(days=1)
-
         while check_date < today:
 
             if self.frequency == "ежедневно":

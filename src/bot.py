@@ -35,7 +35,249 @@ if not BOT_TOKEN:
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
+# =========================
+# ВОСКРЕШЕНИЕ ПЕРСОНАЖА
+# =========================
 
+REVIVAL_QUEST_NAME = "__SYSTEM_REVIVAL_QUEST__"
+REVIVAL_TARGET = 3
+
+REVIVAL_TASKS = [
+    "💧 Этап 1/3. Восстановление сил\n\n"
+    "Выпей стакан воды и немного передохни.",
+
+    "🏃 Этап 2/3. Возвращение энергии\n\n"
+    "Сделай небольшую разминку или 10 приседаний.",
+
+    "🧠 Этап 3/3. Возвращение к цели\n\n"
+    "Составь план хотя бы из одного полезного дела на сегодня."
+]
+
+
+def send_revival_stage(chat_id, quest):
+    """Показывает текущее испытание воскрешения."""
+
+    if quest.progress >= REVIVAL_TARGET:
+        return
+
+    markup = types.InlineKeyboardMarkup()
+
+    markup.add(
+        types.InlineKeyboardButton(
+            text="✅ Я выполнил испытание",
+            callback_data=f"revive:{quest.progress}"
+        )
+    )
+
+    bot.send_message(
+        chat_id,
+        REVIVAL_TASKS[quest.progress],
+        reply_markup=markup
+    )
+
+def get_revival_quest(user):
+    """Находит специальный квест воскрешения."""
+    return next(
+        (
+            quest for quest in user.quests
+            if quest.name == REVIVAL_QUEST_NAME
+        ),
+        None
+    )
+
+
+def ensure_revival_quest(user):
+    """Создаёт квест воскрешения, если его ещё нет."""
+    quest = get_revival_quest(user)
+
+    if quest is not None:
+        return quest
+
+    quest = Quest(
+        name=REVIVAL_QUEST_NAME,
+        category="любая",
+        duration="короткий"
+    )
+
+    quest.target = REVIVAL_TARGET
+
+    quest_id = create_quest(user.id, quest)
+
+    if quest_id is None:
+        return None
+
+    quest.id = quest_id
+    return quest
+
+
+def send_death_screen(chat_id, user):
+    """Показывает экран смерти и квест воскрешения."""
+    quest = ensure_revival_quest(user)
+
+    if quest is None:
+        bot.send_message(
+            chat_id,
+            "Не удалось создать квест воскрешения. Попробуй позже."
+        )
+        return
+
+    markup = types.InlineKeyboardMarkup()
+
+    markup.add(
+        types.InlineKeyboardButton(
+            text="☠️ Испытание воскрешения",
+            callback_data="revival_start"
+        )
+    )
+
+    bot.send_message(
+        chat_id,
+        "💀 **Твой персонаж погиб!**\n\n"
+        "❤️ Здоровье: 0/100\n\n"
+        "Но это ещё не конец.\n"
+        "Чтобы вернуться в мир живых, тебе предстоит "
+        "пройти три этапа испытания.\n\n"
+        f"⚔️ Прогресс: {quest.progress}/{REVIVAL_TARGET}",
+        parse_mode="Markdown",
+        reply_markup=markup
+    )
+@bot.callback_query_handler(
+    func=lambda call: call.data == "revival_start"
+)
+def revival_start_callback(call):
+    user = load_user_by_telegram_id(call.from_user.id)
+
+    if user is None:
+        bot.answer_callback_query(
+            call.id,
+            "Персонаж не найден!",
+            show_alert=True
+        )
+        return
+
+    if user.is_alive():
+        bot.answer_callback_query(
+            call.id,
+            "Твой персонаж уже жив!"
+        )
+        return
+
+    quest = ensure_revival_quest(user)
+
+    if quest is None:
+        bot.answer_callback_query(
+            call.id,
+            "Не удалось загрузить испытание.",
+            show_alert=True
+        )
+        return
+
+    bot.answer_callback_query(call.id)
+    send_revival_stage(call.message.chat.id, quest)
+
+
+@bot.callback_query_handler(
+    func=lambda call: call.data.startswith("revive:")
+)
+def revival_progress_callback(call):
+    user = load_user_by_telegram_id(call.from_user.id)
+
+    if user is None:
+        bot.answer_callback_query(
+            call.id,
+            "Персонаж не найден!",
+            show_alert=True
+        )
+        return
+
+    if user.is_alive():
+        bot.answer_callback_query(
+            call.id,
+            "Ты уже воскрес!"
+        )
+        return
+
+    quest = get_revival_quest(user)
+
+    if quest is None:
+        bot.answer_callback_query(
+            call.id,
+            "Квест воскрешения не найден.",
+            show_alert=True
+        )
+        return
+
+    try:
+        stage = int(call.data.split(":")[1])
+    except (ValueError, IndexError):
+        bot.answer_callback_query(
+            call.id,
+            "Некорректный этап.",
+            show_alert=True
+        )
+        return
+
+    # Защита от повторного нажатия старой кнопки
+    if stage != quest.progress:
+        bot.answer_callback_query(
+            call.id,
+            "Этот этап уже пройден или недоступен.",
+            show_alert=True
+        )
+        return
+
+    quest.progress += 1
+
+    if quest.progress >= REVIVAL_TARGET:
+        quest.is_completed = True
+
+        update_quest(
+            quest.id,
+            progress=quest.progress,
+            is_completed=True
+        )
+
+        user.health = 30
+
+        update_user(
+            user.id,
+            health=user.health
+        )
+
+        bot.answer_callback_query(
+            call.id,
+            "Испытание пройдено!"
+        )
+
+        bot.send_message(
+            call.message.chat.id,
+            "✨ **ВОСКРЕШЕНИЕ!**\n\n"
+            "Ты преодолел все испытания и вернулся в мир живых!\n\n"
+            "❤️ Здоровье: 30/100\n"
+            "⚔️ Приключение продолжается!",
+            parse_mode="Markdown",
+            reply_markup=create_main_menu()
+        )
+
+        return
+
+    update_quest(
+        quest.id,
+        progress=quest.progress
+    )
+
+    bot.answer_callback_query(
+        call.id,
+        "Этап пройден!"
+    )
+
+    bot.send_message(
+        call.message.chat.id,
+        f"✅ Испытание пройдено!\n"
+        f"Прогресс: {quest.progress}/{REVIVAL_TARGET}"
+    )
+
+    send_revival_stage(call.message.chat.id, quest)   
 # =========================
 # КЛАВИАТУРЫ
 # =========================
@@ -318,6 +560,10 @@ def habits(message):
         )
         return
 
+    if not user.is_alive():
+        send_death_screen(message.chat.id, user)
+        return
+
     damage = check_habit_penalties(user)
 
     if damage > 0:
@@ -327,6 +573,11 @@ def habits(message):
             f"💔 Получено урона: {damage} HP\n"
             f"❤️ Осталось здоровья: {user.health}/100"
         )
+
+    # Если штраф убил персонажа — запускаем воскрешение
+    if not user.is_alive():
+        send_death_screen(message.chat.id, user)
+        return
 
     send_habits_list(message.chat.id, user)
 
@@ -464,6 +715,13 @@ def complete_habit_callback(call):
             show_alert=True
         )
         return
+    if not user.is_alive():
+        bot.answer_callback_query(
+            call.id,
+            "Ты погиб! Сначала пройди испытание воскрешения.",
+            show_alert=True
+        )
+        return
 
     habit = next(
         (habit for habit in user.habits if habit.id == habit_id),
@@ -537,9 +795,14 @@ def complete_habit_callback(call):
 
 
 def send_quests_list(chat_id, user):
-    """Отправляет список квестов пользователя."""
+    """Отправляет список обычных квестов пользователя."""
 
-    if not user.quests:
+    visible_quests = [
+        quest for quest in user.quests
+        if quest.name != REVIVAL_QUEST_NAME
+    ]
+
+    if not visible_quests:
         bot.send_message(
             chat_id,
             "⚔️ У тебя пока нет квестов.\n"
@@ -551,7 +814,7 @@ def send_quests_list(chat_id, user):
     text = "⚔️ **Твои квесты:**\n\n"
     markup = types.InlineKeyboardMarkup()
 
-    for index, quest in enumerate(user.quests, start=1):
+    for index, quest in enumerate(visible_quests, start=1):
         percent = quest.get_progress_percent()
 
         filled = round(percent / 10)
@@ -602,7 +865,9 @@ def quests(message):
             "Персонаж не найден. Напиши /start."
         )
         return
-
+    if not user.is_alive():
+        send_death_screen(message.chat.id, user)
+        return
     send_quests_list(message.chat.id, user)
 
 
@@ -918,7 +1183,10 @@ def shop(message):
             "Персонаж не найден. Напиши /start."
         )
         return
-
+    if not user.is_alive():
+        send_death_screen(message.chat.id, user)
+        return
+    
     send_shop(message.chat.id)
 
 @bot.callback_query_handler(
@@ -934,7 +1202,13 @@ def shop_buy(call):
             show_alert=True
         )
         return
-
+    if not user.is_alive():
+        bot.answer_callback_query(
+            call.id,
+            "Мёртвый персонаж не может пользоваться магазином!",
+            show_alert=True
+        )
+        return
     try:
         index = int(call.data.split(":")[1])
         item_names = list(SHOP_ITEMS.keys())
@@ -1015,6 +1289,14 @@ def shop_buy(call):
     func=lambda message: message.text == "➕ Добавить привычку"
 )
 def add_habit_start(message):
+    user = load_user_by_telegram_id(message.from_user.id)
+
+    if user is None:
+        return
+
+    if not user.is_alive():
+        send_death_screen(message.chat.id, user)
+        return    
     bot.send_message(
         message.chat.id,
         "➕ Создание привычки\n\n"
@@ -1343,8 +1625,8 @@ if __name__ == "__main__":
     scheduler.add_job(
         send_habit_reminders,
         trigger="cron",
-        hour=2,
-        minute=5,
+        hour=12,
+        minute=0,
         id="daily_habit_reminders",
         replace_existing=True
     )
